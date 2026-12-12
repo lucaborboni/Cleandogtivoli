@@ -1,0 +1,15 @@
+{
+  "name": "Clean Dog Club",
+  "short_name": "Clean Dog",
+  "description": "La tessera del Clean Dog Club di Tivoli",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F4F6FA",
+  "theme_color": "#F4F6FA",
+  "lang": "it",
+  "icons": [
+    { "src": "img/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "img/icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
