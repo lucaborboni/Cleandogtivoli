@@ -309,7 +309,10 @@
       "Cibo": "Food",
       "Snack": "Snacks",
       "Accessori": "Accessories",
-      "Cura": "Care"
+      "Cura": "Care",
+      "Masticativi": "Chews",
+      "Cosmesi": "Grooming",
+      "Integratori": "Supplements"
     },
     "empty": "We are filling the shelves: products are coming soon.",
     "emptyCat": "No products in this category.",
@@ -320,7 +323,8 @@
     "ambYours": "Ambassador price",
     "ambLocked": "Ambassador {p}",
     "orderSent": "Order no. {no} sent: we are preparing it",
-    "orderReady": "Order no. {no} is ready: see you in the shop"
+    "orderReady": "Order no. {no} is ready: see you in the shop",
+    "top": "Most ordered"
   },
   "basket": {
     "title": "Your order",

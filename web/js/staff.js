@@ -468,7 +468,7 @@
     return '<div class="screen">' + alertNote() + head + errorNote() +
       '<div class="card" style="gap:4px">' + now + '</div>' +
       '<div class="card"><span class="heavy">File prodotti (.xlsx o .csv)</span>' +
-      '<span class="muted small">Colonne obbligatorie: Nome prodotto, Categoria (Cibo, Snack, Accessori, Cura), Prezzo, Disponibile (sì o no). Le altre sono nel modello.</span>' +
+      '<span class="muted small">Colonne obbligatorie: Nome prodotto, Categoria (Cibo, Snack, Masticativi, Cosmesi, Integratori, Accessori, Cura), Prezzo, Disponibile (sì o no). Le altre sono nel modello.</span>' +
       '<label class="btn soft mid filebtn">' + (c.fileName ? esc(c.fileName) + ' · cambia file' : 'Scegli il file') +
       '<input id="f-products" type="file" accept=".xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label>' +
       '<button class="link" style="align-self:flex-start" data-act="template">Scarica il modello (si apre con Excel)</button>' + result + '</div>' +

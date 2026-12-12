@@ -309,7 +309,10 @@
       "Cibo": "Cibo",
       "Snack": "Snack",
       "Accessori": "Accessori",
-      "Cura": "Cura"
+      "Cura": "Cura",
+      "Masticativi": "Masticativi",
+      "Cosmesi": "Cosmesi",
+      "Integratori": "Integratori"
     },
     "empty": "Stiamo riempiendo gli scaffali: i prodotti arrivano presto.",
     "emptyCat": "Nessun prodotto in questa categoria.",
@@ -320,7 +323,8 @@
     "ambYours": "Prezzo Ambassador",
     "ambLocked": "Ambassador {p}",
     "orderSent": "Ordine n. {no} inviato: lo stiamo preparando",
-    "orderReady": "Ordine n. {no} pronto: ti aspettiamo in negozio"
+    "orderReady": "Ordine n. {no} pronto: ti aspettiamo in negozio",
+    "top": "I più ordinati"
   },
   "basket": {
     "title": "Il tuo ordine",

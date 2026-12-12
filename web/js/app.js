@@ -493,7 +493,7 @@
   }
 
   // ---------------------------------------------------------------- shop
-  var CATS = ['Cibo', 'Snack', 'Accessori', 'Cura'];
+  var CATS = ['Cibo', 'Snack', 'Masticativi', 'Cosmesi', 'Integratori', 'Accessori', 'Cura'];
   function unitPrice(p) { return S.shop.ambassador && p.ambassador_price != null ? Number(p.ambassador_price) : Number(p.price); }
   function euro2(n) { return '€' + Number(n).toLocaleString(S.lang === 'it' ? 'it-IT' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function kindOf(p) { return [p.brand, p.format].filter(Boolean).join(' · '); }
@@ -525,7 +525,7 @@
       return '<button data-cat="' + c + '" aria-pressed="' + (S.cat === c) + '">' + esc(c === 'all' ? t.all : t.cats[c]) + '</button>';
     }).join('') + '</div>';
     var list = sh.products.filter(function (p) { return S.cat === 'all' || p.category === S.cat; });
-    var rows = list.map(function (p) {
+    function prodCard(p) {
       var qty = S.cart[p.id] || 0, amb = p.ambassador_price != null;
       var price = '<span class="price">' + euro2(unitPrice(p)) + '</span>';
       if (amb && sh.ambassador) price += ' <span class="muted tiny strike">' + euro2(p.price) + '</span> <span class="tiny bold" style="color:var(--brown)">' + esc(t.ambYours) + '</span>';
@@ -533,7 +533,16 @@
       return '<div class="card prod">' + photo(p) + '<div class="col" style="flex:1"><span class="bold">' + esc(p.name) + '</span>' +
         (kindOf(p) ? '<span class="muted small">' + esc(kindOf(p)) + '</span>' : '') + '<span>' + price + '</span></div>' +
         (qty ? stepper(p.id, qty) : '<button class="btn soft" style="flex:none" data-qty="1" data-id="' + p.id + '">' + esc(t.add) + '</button>') + '</div>';
-    }).join('');
+    }
+    var rows = '';
+    if (S.cat === 'all') {
+      // Everything: the most ordered first, then one group for each category.
+      var top = (sh.top || []).map(function (id) { return sh.products.filter(function (p) { return p.id === id; })[0]; }).filter(Boolean);
+      if (top.length) rows += '<span class="h2">' + esc(t.top) + '</span>' + top.map(prodCard).join('');
+      cats.slice(1).forEach(function (c) {
+        rows += '<span class="h2">' + esc(t.cats[c]) + '</span>' + list.filter(function (p) { return p.category === c; }).map(prodCard).join('');
+      });
+    } else rows = list.map(prodCard).join('');
     return '<div class="screen">' + head + banner + chips + errorNote() + (rows || '<p class="card">' + esc(t.emptyCat) + '</p>') + '</div>';
   }
 
