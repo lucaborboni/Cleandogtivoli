@@ -312,3 +312,8 @@ input[type="date"] { min-width: 0; }
 
 /* ---- "Powered by Netlify" badge (added by the hosting plan): keep it just above the bottom bar, never over the buttons */
 #nl-badge-frame { bottom: calc(68px + env(safe-area-inset-bottom)) !important; }
+
+/* ---- Home: the active wash package, a second card under the wash card */
+button.pack-card { width: 100%; border: none; text-align: left; font: inherit; cursor: pointer; background: linear-gradient(135deg, #0F7C8C 0%, #14A3A8 100%); }
+.pack-card .soft { color: #E3F7F8; }
+.pack-card .stamp { height: 40px; }

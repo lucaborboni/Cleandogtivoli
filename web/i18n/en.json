@@ -45,7 +45,8 @@
     "new": "No card yet? Sign up",
     "signupTitle": "Check your email",
     "signupSub": "Enter the code we sent you: it confirms the address is yours.",
-    "changeEmail": "Change email"
+    "changeEmail": "Change email",
+    "havePass": "I have a code for the app"
   },
   "install": {
     "title": "Add Clean Dog to your Home screen",
@@ -103,7 +104,15 @@
     "welcomeHalf": "Friend code active: {dog}'s first wash is {pct}% off.",
     "offersAll": "See all offers",
     "offerNews": "New in the boutique",
-    "offerMembers": "Member offer"
+    "offerMembers": "Member offer",
+    "packCount": "{c} of {n} used",
+    "packLeft": "{n} washes left",
+    "packLeft1": "1 wash left",
+    "packNone": "Package finished: ask for another any time",
+    "packUnl": "Unlimited washes",
+    "packUntil": "Valid until {date}",
+    "packHint": "It counts down at the till at each wash.",
+    "packTitle": "{name} package"
   },
   "card": {
     "title": "Your card",
@@ -247,7 +256,8 @@
     "BAD_WEEKS": "Choose between 1 and 30 weeks.",
     "ALBUM_FULL": "The album is full: delete a photo to add another.",
     "BAD_VALUE": "Check the details you entered.",
-    "session": "Your session has expired: please sign in again with your email."
+    "session": "Your session has expired: please sign in again with your email.",
+    "BAD_PASS": "Email or code not valid, or the code has expired. Create a new one in the browser where you are signed in."
   },
   "book": {
     "title": "Book a wash",
@@ -498,6 +508,42 @@
       "challenge_done": [
         "Challenge completed",
         "+{reward_pct}% progress towards the next level."
+      ],
+      "visit": [
+        "Visit recorded",
+        "Paws +{paws} · Points +{points}. Thank you, see you soon!"
+      ],
+      "package_on": [
+        "{name} package activated",
+        "You can see it on Home: it counts down at each wash."
+      ],
+      "package_wash": [
+        "Wash taken from your package",
+        "Washes used: {n}. Home shows how many are left."
+      ],
+      "voucher_used": [
+        "€{amount} voucher used",
+        "Taken off your boutique purchase at the till."
+      ],
+      "free_wash_used": [
+        "Free wash used",
+        "Enjoy the bath! Your wash card starts again."
+      ],
+      "free_wash_ready": [
+        "You have a free wash!",
+        "Card complete: use it at your next wash."
+      ],
+      "visit_undone": [
+        "Operation corrected in the shop",
+        "The shop cancelled the last operation: your card is back as it was."
+      ],
+      "friend_welcome": [
+        "Welcome to the Club!",
+        "You joined with a friend's code: your first wash is {pct}% off."
+      ],
+      "friend_joined": [
+        "{name} and {dog} have joined",
+        "They used your code: you get 1 paw at their first wash."
       ]
     }
   },
@@ -638,5 +684,19 @@
     "failed": "Notifications could not be turned on for this phone. Please try again.",
     "testTitle": "Notifications are on",
     "testBody": "From now on the Clean Dog Club messages arrive here too."
+  },
+  "pass": {
+    "title": "Sign in to the app with a code",
+    "sub": "On iPhone the Home Screen app has its own sign-in. Open Clean Dog in the browser where you are already signed in, go to My dog → \"Add to Home Screen\" and create the code. Then type it here.",
+    "email": "Your email",
+    "code": "6-digit code",
+    "enter": "Sign in",
+    "mail": "Sign in with email",
+    "new": "No card yet? Join",
+    "cardTitle": "Code to sign in to the app",
+    "cardSub": "On iPhone the Home Screen app asks you to sign in again. Create a code here, open the app from the new icon, choose \"I have a code for the app\" and type it with your email.",
+    "make": "Create the code",
+    "again": "Create a new code",
+    "valid": "Valid for {m} minutes, works once. Email: {email}"
   }
 }

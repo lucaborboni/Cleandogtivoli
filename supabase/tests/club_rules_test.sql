@@ -126,7 +126,11 @@ begin
 
   -- 9. Undo puts everything back exactly, and is logged with the staff name.
   s2 := app.undo_operation(op, st, t0 + interval '14 days');
-  assert s2 = s1, 'undo restores the exact state (points, pending voucher)';
+  assert s2 - 'unread' = s1 - 'unread', 'undo restores the exact state (points, pending voucher)';
+  -- The card goes back exactly; the only new thing is one message telling the customer about the correction.
+  assert (s2->>'unread')::int = (s1->>'unread')::int + 1, 'an undo leaves one message for the customer';
+  assert (select count(*) from public.notifications where member_id = a and type = 'visit_undone' and ref = op::text) = 1, 'the message is about that operation';
+  assert (select count(*) from public.notifications where operation_id = op) = 0, 'the messages of the undone visit are removed';
   assert (select count(*) from public.audit_log where operation_id = op and action = 'undo' and staff_name = 'Test staff') = 1, 'undo is logged';
   assert (select count(*) from public.audit_log where operation_id = op and action = 'operation' and staff_name = 'Test staff') = 1, 'operation is logged';
   failed := false;
@@ -149,7 +153,7 @@ begin
   assert failed, 'only the latest operation of a member can be undone';
   perform app.undo_operation(op2, st, t0 + interval '8 months' + interval '2 days');
   s2 := app.undo_operation(op, st, t0 + interval '8 months' + interval '2 days');
-  assert s2 = s1, 'undo gives back the 4 paws and removes the free wash and points';
+  assert s2 - 'unread' = s1 - 'unread', 'undo gives back the 4 paws and removes the free wash and points';
 
   -- 11. Points expire 12 months after they were earned; the oldest are used first.
   --     Bruno: 63 points at t0, then 90 more six months later.
@@ -175,7 +179,7 @@ begin
   r := app.confirm_operation(b, st, 0, 25, true, false, t0 + interval '8 months');
   assert (r->'state'->'points'->>'balance')::int = 120 - 100 + 37, 'second voucher';
   s2 := app.undo_operation((r->>'operation_id')::uuid, st, t0 + interval '8 months');
-  assert s2 = s1, 'undo of a staff voucher restores the state';
+  assert s2 - 'unread' = s1 - 'unread', 'undo of a staff voucher restores the state';
 
   -- 13. Level progress is recorded for washes (price by size) and purchases, never as an editable total.
   assert (select sum(amount) from public.level_progress_entries where member_id = a and voided_at is null and source = 'wash') = 6 * 20, 'wash spend by size';

@@ -240,7 +240,29 @@
       '<div class="field"><label for="l-mail">Email</label><input id="l-mail" class="tall" type="email" data-model="email" value="' + esc(S.email) +
       '" autocomplete="email" inputmode="email" autocapitalize="off"></div>' + errorNote() +
       '<button class="btn primary big" data-act="send-login"' + (S.busy ? ' disabled' : '') + '>' + esc(l.send) + '</button>' +
+      '<button class="link" data-go="pass">' + esc(l.havePass) + '</button>' +
       '<button class="link grey" data-go="welcome">' + esc(l.new) + '</button></div>';
+  }
+
+  // Login with the one-time code created in the browser where the member is already logged in.
+  function pass() {
+    var p = S.t.pass;
+    return '<div class="screen loose"><div><h1 style="line-height:1.2">' + esc(p.title) + '</h1><p class="sub">' + esc(p.sub) + '</p></div>' +
+      '<div class="field"><label for="p-mail">' + esc(p.email) + '</label><input id="p-mail" class="tall" type="email" data-model="email" value="' + esc(S.email) +
+      '" autocomplete="email" inputmode="email" autocapitalize="off"></div>' +
+      '<div class="field"><label for="p-code">' + esc(p.code) + '</label><input id="p-code" class="code" type="text" data-model="passCode" value="' + esc(S.passCode || '') +
+      '" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></div>' + errorNote() +
+      '<button class="btn cta big" data-act="pass-enter"' + (S.busy ? ' disabled' : '') + '>' + esc(p.enter) + '</button>' +
+      '<button class="link" data-go="login">' + esc(p.mail) + '</button>' +
+      '<button class="link grey" data-go="welcome">' + esc(p.new) + '</button></div>';
+  }
+  function passCard() {
+    var p = S.t.pass, has = S.pass && S.pass.until > Date.now();
+    return '<div class="card"><span class="bold">' + esc(p.cardTitle) + '</span><span class="muted small">' + esc(p.cardSub) + '</span>' +
+      (has ? '<span class="friend-code" style="letter-spacing:6px;text-align:center">' + esc(S.pass.code.slice(0, 3) + ' ' + S.pass.code.slice(3)) + '</span>' +
+        '<span class="muted small">' + esc(tx(p.valid, { m: S.pass.minutes, email: S.data.member.email || (S.session && S.session.user.email) || '' })) + '</span>' : '') +
+      errorNote() +
+      '<button class="btn ' + (has ? 'soft' : 'primary') + '" data-act="pass-make"' + (S.busy ? ' disabled' : '') + '>' + esc(has ? p.again : p.make) + '</button></div>';
   }
 
   function code() {
@@ -265,10 +287,29 @@
       '<div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">' +
       '<button data-os="iphone" aria-pressed="' + (S.os === 'iphone') + '">iPhone</button>' +
       '<button data-os="android" aria-pressed="' + (S.os === 'android') + '">Android</button></div>' +
-      '<div class="card steps">' + steps + '</div>' +
+      '<div class="card steps">' + steps + '</div>' + (S.data && S.os === 'iphone' ? passCard() : '') +
       '<div class="app-icon"><img src="' + LOGO + '" alt=""><span>Clean Dog</span></div>' +
       '<button class="btn cta big" data-go="home">' + esc(i.done) + '</button>' +
       '<button class="link grey" data-go="home">' + esc(i.later) + '</button></div>';
+  }
+
+  // The active wash package, as a second card: one paw for each wash of the package, filled as they are used.
+  function packCard() {
+    var d = S.data, h = S.t.home, a = d.package && d.package.active;
+    if (!a) return '';
+    var until = a.expires_at ? '<span class="soft">' + esc(tx(h.packUntil, { date: dayMonth(a.expires_at, true) })) + '</span>' : '';
+    var head = '<span class="fredoka" style="font-weight:600;font-size:18px">' + esc(tx(h.packTitle, { name: a.name })) + '</span>';
+    if (a.washes_total == null) {
+      return '<button class="blue-card pack-card" data-go="packs"><div class="row" style="align-items:baseline">' + head + '</div>' +
+        '<div class="col" style="gap:2px"><span class="bold">' + esc(h.packUnl) + '</span>' + until + '</div></button>';
+    }
+    var total = Number(a.washes_total), left = Math.max(0, Number(a.washes_left)), used = Math.max(0, total - left), stamps = '';
+    for (var i = 1; i <= total; i++) stamps += '<div class="stamp' + (i <= used ? ' on' : '') + '">' + ICON.paw + '</div>';
+    var line = left === 0 ? h.packNone : left === 1 ? h.packLeft1 : tx(h.packLeft, { n: left });
+    return '<button class="blue-card pack-card" data-go="packs"><div class="row" style="align-items:baseline">' + head +
+      '<span class="heavy" style="color:#FFC27A">' + esc(tx(h.packCount, { c: used, n: total })) + '</span></div>' +
+      '<div class="stamps" style="grid-template-columns:repeat(' + Math.min(total, 5) + ',minmax(0,1fr))">' + stamps + '</div>' +
+      '<div class="col" style="gap:2px"><span class="bold">' + esc(line) + '</span>' + (until || '<span class="soft">' + esc(h.packHint) + '</span>') + '</div></button>';
   }
 
   function home() {
@@ -300,7 +341,7 @@
       '<div class="row" style="align-items:baseline"><span class="fredoka" style="font-weight:600;font-size:18px">' + esc(h.cardTitle) + '</span>' +
       '<span class="heavy" style="color:#FFC27A">' + esc(tx(h.count, { c: count, n: need })) + '</span></div>' +
       '<div class="stamps" style="grid-template-columns:repeat(' + (need + 1) + ',minmax(0,1fr))">' + stamps + '</div>' +
-      '<div class="col" style="gap:2px"><span class="bold">' + esc(line) + '</span>' + exp + '</div></div>' +
+      '<div class="col" style="gap:2px"><span class="bold">' + esc(line) + '</span>' + exp + '</div></div>' + packCard() +
       '<div class="home-grid"><div class="card" style="grid-column:span 2"><span class="muted small" style="font-weight:600">' + esc(h.points) + '</span>' +
       '<span class="big-number">' + num(d.points.balance) + '</span><span class="muted small">' + esc(vt) + '</span></div>' +
       levelCard() + '</div>' + challengeCard() + offerCard() +
@@ -803,6 +844,8 @@
     if (n.type === 'food_low' && !v.product) v.product = S.t.food.other;
     if (v.reward_pct != null) v.reward_pct = num(v.reward_pct);
     if (v.points != null) v.points = num(v.points);
+    if (v.amount != null) v.amount = num(v.amount);
+    if (v.pct != null) v.pct = num(v.pct);
     return [tx(tp[0], v), tx(tp[1], v)];
   }
   function notes() {
@@ -970,7 +1013,7 @@
 
   var SCREENS = {
     welcome: welcome, login: login, code: code, install: install, home: home, card: card, history: history, dog: dog,
-    book: book, packs: packs, shop: shop, basket: basket, levels: levels, offers: offers, friends: friends, notes: notes,
+    pass: pass, book: book, packs: packs, shop: shop, basket: basket, levels: levels, offers: offers, friends: friends, notes: notes,
     settings: settings, album: album, info: info, terms: terms, privacy: privacy
   };
   var WITH_TABS = ['home', 'card', 'history', 'dog', 'book', 'packs', 'shop', 'basket', 'levels', 'offers', 'friends', 'notes',
@@ -1107,7 +1150,7 @@
 
   function clearMember() {
     S.session = null; S.data = null; S.history = null; S.email = ''; S.shop = null; S.bookData = null; S.cart = {}; saveCart();
-    S.offers = null; S.notes = null; S.prefs = null; S.photos = null; S.photoUrls = {}; S.dogEdit = null; S.delAsk = false;
+    S.offers = null; S.notes = null; S.prefs = null; S.photos = null; S.photoUrls = {}; S.dogEdit = null; S.delAsk = false; S.pass = null;
   }
 
   var ACTIONS = {
@@ -1131,6 +1174,31 @@
         S.email = f.email; S.codeFor = 'signup'; S.code = '';
         await sendCode(true);
         S.screen = 'code';
+      });
+    },
+    'pass-make': function () {
+      run(async function () {
+        var r = await rpc('club_pass_create');
+        S.pass = { code: r.code, minutes: r.minutes, until: Date.now() + r.minutes * 60000 };
+      });
+    },
+    'pass-enter': function () {
+      S.email = (S.email || '').trim().toLowerCase();
+      var codeIn = (S.passCode || '').replace(/\D/g, '');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(S.email)) { S.error = S.t.welcome.needEmail; return render(); }
+      if (codeIn.length !== 6) { S.error = S.t.err.BAD_PASS; return render(); }
+      run(async function () {
+        var res = await fetch(cfg.supabaseUrl + '/functions/v1/app-login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseKey },
+          body: JSON.stringify({ email: S.email, code: codeIn })
+        });
+        var out = await res.json().catch(function () { return {}; });
+        if (!out.ok || !out.token_hash) throw new Error(out.error === 'BAD_PASS' ? 'BAD_PASS' : 'generic');
+        var r = await sb.auth.verifyOtp({ token_hash: out.token_hash, type: 'magiclink' });
+        if (r.error) throw r.error;
+        S.session = r.data.session;
+        S.passCode = '';
+        await enter();
       });
     },
     'send-login': function () {
@@ -1318,7 +1386,7 @@
   });
   root.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter' || ev.target.tagName !== 'INPUT') return;
-    var act = { login: 'send-login', code: 'verify', welcome: 'join' }[S.screen];
+    var act = { login: 'send-login', code: 'verify', welcome: 'join', pass: 'pass-enter' }[S.screen];
     if (act) { ev.preventDefault(); ACTIONS[act](); }
   });
 
@@ -1344,7 +1412,12 @@
       await loadStrings();
       // A friend's link carries the friend code: it fills the sign-up form.
       var invite = new URLSearchParams(location.search).get('amico');
-      if (invite && /^[A-Za-z0-9]{3,12}$/.test(invite) && !S.form.code) { S.form.code = invite.toUpperCase(); saveForm(); }
+      // The form starts empty for the new person: nothing typed earlier on this phone is shown, only the code.
+      if (invite && /^[A-Za-z0-9]{3,12}$/.test(invite)) {
+        S.form = { code: invite.toUpperCase() }; saveForm();
+        S.email = ''; S.inviteLink = true;
+        window.history.replaceState(null, '', location.pathname + location.hash);
+      }
       render();
       sb.auth.onAuthStateChange(function (event, session) {
         if (session) { S.session = session; kept = session; return; }
@@ -1357,10 +1430,10 @@
       var r = await sb.auth.getSession();
       S.session = r.data.session;
       if (S.session) kept = S.session;
-      if (S.session) await enter(); else go('welcome');
+      if (S.session) await enter(); else go(navigator.standalone === true ? 'pass' : 'welcome');
       // A tap on a phone notification opens the list of messages.
       if (new URLSearchParams(location.search).get('apri') === 'notes') {
-        history.replaceState(null, '', location.pathname);
+        window.history.replaceState(null, '', location.pathname);
         if (S.data) go('notes');
       }
     } catch (e) {

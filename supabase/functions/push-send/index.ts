@@ -57,6 +57,8 @@ function write(type: string, data: Record<string, any>, t: Strings, lang: string
   if (type === "food_low" && !data.product) v.product = t.food.other;
   if (data.reward_pct != null) v.reward_pct = num(data.reward_pct, lang);
   if (data.points != null) v.points = num(data.points, lang);
+  if (data.amount != null) v.amount = num(data.amount, lang);
+  if (data.pct != null) v.pct = num(data.pct, lang);
   return [fill(tp[0], v), fill(tp[1], v)];
 }
 

@@ -30,6 +30,7 @@ Phone notifications (web push): a member taps "Attiva le notifiche" in the app, 
 | `supabase/migrations/` | The database: tables, club rules, and the functions the apps call. |
 | `supabase/functions/product-photo/` | Edge function that stores a product photo sent by staff. |
 | `supabase/functions/push-send/` | Edge function that sends a new message to the member's phones. |
+| `supabase/functions/app-login/` | Edge function that logs a member in with a one-time code (app on the Home Screen). |
 | `supabase/tests/` | Automated tests for the rules, one file per stage. |
 | `netlify.toml` | Hosting settings (publish folder `web`). |
 
@@ -42,6 +43,8 @@ Phone notifications (web push): a member taps "Attiva le notifiche" in the app, 
 - All rule numbers (paws for a free wash, expiry months, points per euro, voucher size, wash prices, level thresholds, friend rewards, challenge, message limits) are rows in the `settings` table. The owner changes them in the staff app, tab "Regole"; the apps follow at once.
 - A daily job (`club-daily-job`, 09:00 UTC, pg_cron) ends or renews levels and creates the reminders: expiring paws, points, free wash, package and level, low food, wash rhythm, birthday, then at most one promotional message (offer or monthly challenge) per member every 7 days, never at night and only with marketing consent.
 - Phone notifications: a trigger on `notifications` calls the `push-send` function (through `pg_net`) for members with a row in `push_subscriptions`. The signing key pair is created by the function on its first run and kept in `push_config`; a phone that withdrew its permission is removed automatically.
+- Till messages: each confirmed visit writes messages for the customer (visit, package activated or used, voucher, free wash); they belong to the operation, so an undo removes them and leaves one message about the correction.
+- Login inside the Home Screen app: on iPhone that app keeps its own login and cannot open the email link. A logged-in member creates a 6-digit code (`club_pass_create`, 10 minutes, 5 tries, single use, only its hash is stored); the `app-login` function checks it and returns a login token.
 - Product photos are in the public storage bucket `products`; album photos are in the private bucket `album`, readable only by their owner.
 - Deleting an account from the app removes the member, the dog, the history, the photos and the login.
 

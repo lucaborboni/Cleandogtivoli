@@ -45,7 +45,8 @@
     "new": "Non hai la tessera? Iscriviti",
     "signupTitle": "Controlla la tua email",
     "signupSub": "Scrivi qui il codice che ti abbiamo mandato: serve a confermare che l'indirizzo è tuo.",
-    "changeEmail": "Cambia email"
+    "changeEmail": "Cambia email",
+    "havePass": "Ho un codice per l'app"
   },
   "install": {
     "title": "Metti Clean Dog sulla schermata Home",
@@ -103,7 +104,15 @@
     "welcomeHalf": "Codice amico attivo: il primo lavaggio di {dog} è scontato del {pct}%.",
     "offersAll": "Vedi tutte le offerte",
     "offerNews": "Novità in boutique",
-    "offerMembers": "Offerta soci"
+    "offerMembers": "Offerta soci",
+    "packCount": "{c} di {n} usati",
+    "packLeft": "Ti restano {n} lavaggi",
+    "packLeft1": "Ti resta 1 lavaggio",
+    "packNone": "Pacchetto finito: chiedine un altro quando vuoi",
+    "packUnl": "Lavaggi illimitati",
+    "packUntil": "Vale fino al {date}",
+    "packHint": "Si scala in cassa a ogni lavaggio.",
+    "packTitle": "Pacchetto {name}"
   },
   "card": {
     "title": "La tua tessera",
@@ -247,7 +256,8 @@
     "BAD_WEEKS": "Scegli tra 1 e 30 settimane.",
     "ALBUM_FULL": "Album pieno: elimina una foto per aggiungerne un'altra.",
     "BAD_VALUE": "Controlla i dati inseriti.",
-    "session": "La sessione è scaduta: entra di nuovo con la tua email."
+    "session": "La sessione è scaduta: entra di nuovo con la tua email.",
+    "BAD_PASS": "Email o codice non validi, oppure il codice è scaduto. Creane uno nuovo dal browser dove sei già entrato."
   },
   "book": {
     "title": "Prenota un lavaggio",
@@ -498,6 +508,42 @@
       "challenge_done": [
         "Sfida completata",
         "+{reward_pct}% di avanzamento verso il prossimo livello."
+      ],
+      "visit": [
+        "Visita registrata",
+        "Zampe +{paws} · Punti +{points}. Grazie e a presto!"
+      ],
+      "package_on": [
+        "Pacchetto {name} attivato",
+        "Lo trovi in Home: si scala da solo a ogni lavaggio."
+      ],
+      "package_wash": [
+        "Lavaggio dal pacchetto",
+        "Lavaggi scalati: {n}. In Home vedi quanti te ne restano."
+      ],
+      "voucher_used": [
+        "Buono da €{amount} usato",
+        "Scalato in cassa dalla tua spesa in boutique."
+      ],
+      "free_wash_used": [
+        "Lavaggio gratis usato",
+        "Buon bagnetto! La tessera lavaggi riparte."
+      ],
+      "free_wash_ready": [
+        "Hai un lavaggio gratis!",
+        "Tessera completa: usalo al prossimo lavaggio."
+      ],
+      "visit_undone": [
+        "Operazione corretta in negozio",
+        "Il negozio ha annullato l'ultima operazione: la tessera è tornata com'era."
+      ],
+      "friend_welcome": [
+        "Benvenuto nel Club!",
+        "Sei entrato con il codice di un amico: il primo lavaggio è scontato del {pct}%."
+      ],
+      "friend_joined": [
+        "{name} e {dog} si sono iscritti",
+        "Hanno usato il tuo codice: al loro primo lavaggio ricevi 1 zampa."
       ]
     }
   },
@@ -638,5 +684,19 @@
     "failed": "Non riesco ad attivare le notifiche su questo telefono. Riprova.",
     "testTitle": "Notifiche attive",
     "testBody": "Da ora i messaggi del Clean Dog Club arrivano anche qui."
+  },
+  "pass": {
+    "title": "Entra nell'app con un codice",
+    "sub": "Sull'iPhone l'app sulla schermata Home ha un suo accesso. Apri Clean Dog nel browser dove sei già entrato, vai su Il mio cane → «Metti sulla schermata Home» e crea il codice. Poi scrivilo qui.",
+    "email": "La tua email",
+    "code": "Codice a 6 cifre",
+    "enter": "Entra",
+    "mail": "Entra con l'email",
+    "new": "Non hai la tessera? Iscriviti",
+    "cardTitle": "Codice per entrare nell'app",
+    "cardSub": "Su iPhone l'app sulla schermata Home chiede di entrare di nuovo. Crea un codice qui, apri l'app dalla nuova icona, scegli «Ho un codice per l'app» e scrivilo con la tua email.",
+    "make": "Crea il codice",
+    "again": "Crea un nuovo codice",
+    "valid": "Vale {m} minuti e funziona una volta sola. Email: {email}"
   }
 }
