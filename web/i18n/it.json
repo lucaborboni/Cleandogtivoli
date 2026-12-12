@@ -38,7 +38,7 @@
     "title": "Bentornato",
     "sub": "Scrivi la tua email: ti mandiamo un codice per entrare. Niente password.",
     "send": "Mandami il codice",
-    "sent": "Email inviata a {email}: scrivi qui il codice oppure tocca il link che trovi nell'email.",
+    "sent": "Email inviata a {email}: scrivi qui il codice a 6 cifre che trovi nell'email.",
     "codeLabel": "Codice ricevuto via email",
     "enter": "Entra",
     "again": "Non è arrivato? Invia di nuovo",

@@ -81,6 +81,6 @@ Netlify project `cleandog-club`, publish folder `web`, no build command. Live at
 
 Customer login uses a one-time code sent by email. In Supabase → Authentication:
 
-- Supabase only lets you edit email templates after a custom SMTP sender is set. Until then the email carries a sign-in link (the app accepts it). Once SMTP is set, add the code `{{ .Token }}` to the "Magic link or OTP" and "Confirm sign up" templates.
+- Login emails go out through Resend (custom SMTP in Supabase: host smtp.resend.com, port 465, user resend; the key is kept in Supabase only), from club@cleandogtivoli.com. The "Magic link or OTP" and "Confirm sign up" templates carry the 6-digit code `{{ .Token }}`; email OTP length is 6. DNS for the sender (DKIM and SPF records) is managed where the domain is registered.
 - URL configuration → Site URL: the app's address.
 - Before real customers: set a custom SMTP sender. Supabase's built-in sender only delivers to the project's own team and only a few emails per hour.

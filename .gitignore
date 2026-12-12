@@ -1,0 +1,13 @@
+.DS_Store
+.netlify
+.claude
+deploy-*.zip
+# Staff PIN and device code: kept on the owner's computer only, never in the repository.
+ACCESSO-STAFF.txt
+per-github/
+
+# Shop data and working files: kept on the owner's computer only.
+*.xlsx
+~$*
+Foto prodotti - righe Excel/
+DNS-per-Martina.txt

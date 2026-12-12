@@ -38,7 +38,7 @@
     "title": "Welcome back",
     "sub": "Enter your email and we'll send you a code to log in. No password.",
     "send": "Send me the code",
-    "sent": "Email sent to {email}: enter the code here, or tap the link in the email.",
+    "sent": "Email sent to {email}: enter the 6-digit code from the email here.",
     "codeLabel": "Code from the email",
     "enter": "Log in",
     "again": "Didn't get it? Send again",

@@ -1439,7 +1439,7 @@
       var r = await sb.auth.getSession();
       S.session = r.data.session;
       if (S.session) kept = S.session;
-      if (S.session) await enter(); else go(navigator.standalone === true ? 'pass' : 'welcome');
+      if (S.session) await enter(); else go('welcome');
       // A tap on a phone notification opens the list of messages.
       if (new URLSearchParams(location.search).get('apri') === 'notes') {
         window.history.replaceState(null, '', location.pathname);
