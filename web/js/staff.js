@@ -24,9 +24,10 @@
     member: null,      // member state from the database
     coins: 0, spend: '', apply: null, useFree: false,
     pkgSel: null, pkgOn: false, pkgWash: 0,   // wash package: type picked, activate now, washes used now
+    agView: 'day', week: null, weekFrom: null,   // bookings: one day or the whole week
     agenda: null, agDate: null, half: new Date().getHours() < 14 ? 'am' : 'pm', blockAt: '',
     orders: null, ordersOpen: 0,
-    cat: { info: null, rows: null, preview: null, fileName: '', fileError: '', working: '', photoMsg: '', photoBusy: false, published: null },
+    cat: { info: null, rows: null, preview: null, fileName: '', fileError: '', working: '', photoMsg: '', photoBusy: false, published: null, list: null, listOpen: false, listCat: 'all' },
     pulseSince: null, alert: null,            // newest booking made from the customer app
     result: null,      // last confirmed operation
     recent: null,
@@ -372,13 +373,59 @@
       : (a.count > 1 ? a.count + ' nuove prenotazioni dall\'app. Ultima: ' : 'Nuova prenotazione dall\'app: ') + a.who + ', ' + dayText(a.date) + ' alle ' + a.time;
     return '<button class="strip" data-act="see-alert"><span>' + esc(text) + '</span><span aria-hidden="true" class="chev">›</span></button>';
   }
+  function isoAdd(iso, n) {
+    var d = localDate(iso); d.setDate(d.getDate() + n);
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+  }
+  function viewSwitch() {
+    return '<div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +
+      '<button data-act="ag-day" aria-pressed="' + (S.agView === 'day') + '">Giorno</button>' +
+      '<button data-act="ag-week" aria-pressed="' + (S.agView === 'week') + '">Settimana</button></div>';
+  }
+  function plural(n, one, many) { return n + ' ' + (n === 1 ? one : many); }
+  function week() {
+    var w = S.week;
+    var range = '';
+    if (w) {
+      var a = localDate(w.from), b = localDate(isoAdd(w.from, 6));
+      range = (w.this_week ? 'Questa settimana, dal ' : 'Dal ') + a.toLocaleDateString('it-IT', { day: 'numeric', month: a.getMonth() === b.getMonth() ? undefined : 'long' }) +
+        ' al ' + b.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }) + '. ';
+    }
+    var title = '<div><h1>Prenotazioni</h1><p class="sub">' + esc(range) + 'Tocca un giorno per aprirlo e gestire gli orari.</p></div>';
+    var nav = '<div class="grid2 tight"><button class="btn soft" data-act="week-prev"' + (!w || w.this_week ? ' disabled' : '') + '>‹ Settimana prima</button>' +
+      '<button class="btn soft" data-act="week-next"' + (!w ? ' disabled' : '') + '>Settimana dopo ›</button></div>';
+    if (!w) return '<div class="screen">' + alertNote() + title + viewSwitch() + nav + errorNote() + '<p class="loading">Carico…</p></div>';
+    var total = 0;
+    var days = w.days.map(function (d) {
+      var booked = d.slots.filter(function (x) { return x.state === 'booked' || x.state === 'arrived'; });
+      var blocked = d.slots.filter(function (x) { return x.state === 'blocked'; }).length;
+      var free = d.slots.length - booked.length - blocked;
+      var past = d.date < w.today;
+      total += booked.length;
+      var name = localDate(d.date).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+      name = name.charAt(0).toUpperCase() + name.slice(1);
+      var sum = !d.slots.length ? 'Chiuso'
+        : (booked.length ? plural(booked.length, 'prenotazione', 'prenotazioni') : 'Nessuna prenotazione') + ' · ' + plural(free, 'libero', 'liberi') + (blocked ? ' · ' + plural(blocked, 'bloccato', 'bloccati') : '');
+      var rows = booked.map(function (x) {
+        return '<span class="wk-row"><span class="ag-time">' + x.time + '</span><span class="wk-who">' + esc(x.who) + '</span>' +
+          (x.state === 'arrived' ? '<span class="chip aqua">In vasca</span>' : x.package ? '<span class="chip warm">' + esc(x.package) + '</span>' : '') + '</span>';
+      }).join('');
+      return '<button class="card wk-day' + (past ? ' past' : '') + (d.is_today ? ' today' : '') + '" data-act="week-day" data-date="' + d.date + '"' + (past ? ' disabled' : '') + '>' +
+        '<span class="wk-head"><span class="heavy wk-name">' + esc(name) + '</span>' + (d.is_today ? '<span class="chip blue">Oggi</span>' : '') +
+        (past ? '' : '<span aria-hidden="true" class="chev">›</span>') + '</span>' +
+        '<span class="muted small">' + esc(sum) + '</span>' + rows + '</button>';
+    }).join('');
+    return '<div class="screen">' + alertNote() + title + viewSwitch() + nav + errorNote() +
+      '<p class="note aqua small">' + esc(total ? plural(total, 'prenotazione', 'prenotazioni') + ' in questa settimana.' : 'Nessuna prenotazione in questa settimana.') + '</p>' + days + '</div>';
+  }
   function agenda() {
+    if (S.agView === 'week') return week();
     var a = S.agenda;
     var title = '<div><h1>Prenotazioni</h1><p class="sub">' + (a ? esc((a.is_today ? 'Oggi, ' : '') + dayText(a.date)) + '. ' : '') +
       'Un orario bloccato sparisce subito dall\'app dei soci.</p></div>';
     var nav = '<div class="grid2 tight"><button class="btn soft" data-act="day-prev"' + (!a || a.is_today ? ' disabled' : '') + '>‹ Giorno prima</button>' +
       '<button class="btn soft" data-act="day-next"' + (!a ? ' disabled' : '') + '>Giorno dopo ›</button></div>';
-    if (!a) return '<div class="screen">' + alertNote() + title + nav + errorNote() + '<p class="loading">Carico…</p></div>';
+    if (!a) return '<div class="screen">' + alertNote() + title + viewSwitch() + nav + errorNote() + '<p class="loading">Carico…</p></div>';
     var halves = '<div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr))">' +
       '<button data-half="am" aria-pressed="' + (S.half === 'am') + '">Mattina</button><button data-half="pm" aria-pressed="' + (S.half === 'pm') + '">Pomeriggio</button></div>';
     var list = a.slots.filter(function (x) { return x.half === S.half; });
@@ -414,7 +461,7 @@
     var hasClosed = list.some(function (x) { return x.state === 'blocked' && x.reason === 'closed'; });
     var bulk = list.length ? '<button class="btn soft mid" data-act="bulk" data-block="' + (hasClosed ? '0' : '1') + '"' + (S.busy ? ' disabled' : '') + '>' +
       (hasClosed ? 'Riapri gli orari chiusi' : S.half === 'am' ? 'Blocca tutta la mattina' : 'Blocca tutto il pomeriggio') + '</button>' : '';
-    return '<div class="screen">' + alertNote() + title + nav + halves + errorNote() + body + bulk + '</div>';
+    return '<div class="screen">' + alertNote() + title + viewSwitch() + nav + halves + errorNote() + body + bulk + '</div>';
   }
 
   function pickupText(o, today) {
@@ -445,6 +492,39 @@
       '<p class="muted small">Quando segni un ordine come pronto, il socio lo vede nella sua app. Al ritiro scansiona la tessera e inserisci la spesa come sempre: i punti si caricano lì.</p></div>';
   }
 
+  var CAT_ORDER = ['Cibo', 'Snack', 'Masticativi', 'Cosmesi', 'Integratori', 'Accessori', 'Cura'];
+  function loadProducts() {
+    return staffRpc('staff_products').then(function (l) { S.cat.list = l; if (S.step === 'catalog' && !S.busy) render(); });
+  }
+  function productList() {
+    var c = S.cat, l = c.list;
+    if (!c.info || !c.info.products) return '';
+    var btn = '<button class="btn soft mid" data-act="list-toggle" aria-expanded="' + c.listOpen + '">' + (c.listOpen ? 'Nascondi l\'elenco' : 'Vedi l\'elenco dei prodotti') + '</button>';
+    if (!c.listOpen) return btn;
+    if (!l) return btn + '<p class="muted small">Carico…</p>';
+    var cats = CAT_ORDER.filter(function (k) { return l.some(function (p) { return p.category === k; }); });
+    if (c.listCat !== 'all' && cats.indexOf(c.listCat) < 0) c.listCat = 'all';
+    var bar = '<div class="catbar">' + [['all', 'Tutti · ' + l.length]].concat(cats.map(function (k) {
+      return [k, k + ' · ' + l.filter(function (p) { return p.category === k; }).length];
+    })).map(function (x) {
+      return '<button data-act="list-cat" data-cat="' + x[0] + '" aria-pressed="' + (c.listCat === x[0]) + '">' + esc(x[1]) + '</button>';
+    }).join('') + '</div>';
+    function money(n) { return '\u20AC' + Number(n).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function row(p) {
+      var img = p.photo ? '<img class="ph" loading="lazy" alt="" src="' + esc(cfg.supabaseUrl + '/storage/v1/object/public/products/' + p.photo) + '">'
+        : '<div class="ph nophoto" aria-hidden="true">Senza foto</div>';
+      return '<div class="pl-row">' + img + '<span class="col" style="flex:1;min-width:0"><span class="bold">' + esc(p.name) + '</span>' +
+        '<span class="muted tiny">' + esc([p.brand, p.format, p.code ? 'cod. ' + p.code : ''].filter(Boolean).join(' · ')) + '</span>' +
+        (p.available ? '' : '<span class="chip grey" style="align-self:flex-start">Non disponibile</span>') + '</span>' +
+        '<span class="col" style="align-items:flex-end"><span class="heavy">' + money(p.price) + '</span>' +
+        (p.ambassador_price != null ? '<span class="muted tiny">Amb. ' + money(p.ambassador_price) + '</span>' : '') + '</span></div>';
+    }
+    var shown = (c.listCat === 'all' ? cats : [c.listCat]).map(function (k) {
+      return (c.listCat === 'all' ? '<span class="h2">' + esc(k) + '</span>' : '') +
+        '<div class="list">' + l.filter(function (p) { return p.category === k; }).map(row).join('') + '</div>';
+    }).join('');
+    return btn + bar + shown + '<p class="muted small">Per cambiare un prezzo o un prodotto, correggi il file Excel e caricalo di nuovo qui sotto.</p>';
+  }
   function catalog() {
     var c = S.cat, info = c.info, p = c.preview;
     var head = '<div><h1>Catalogo prodotti</h1><p class="sub">Carica il file Excel o CSV: l\'app aggiorna prodotti e prezzi del negozio.</p></div>';
@@ -466,7 +546,7 @@
         (errs.length ? '<p class="muted small">Le righe con errori restano fuori finché non le correggi.</p>' : '');
     } else if (c.published) result = '<p class="note aqua small">Pubblicato: ' + c.published.read + (c.published.read === 1 ? ' prodotto' : ' prodotti') + ' nel negozio.</p>';
     return '<div class="screen">' + alertNote() + head + errorNote() +
-      '<div class="card" style="gap:4px">' + now + '</div>' +
+      '<div class="card"><span class="col" style="gap:4px">' + now + '</span>' + productList() + '</div>' +
       '<div class="card"><span class="heavy">File prodotti (.xlsx o .csv)</span>' +
       '<span class="muted small">Colonne obbligatorie: Nome prodotto, Categoria (Cibo, Snack, Masticativi, Cosmesi, Integratori, Accessori, Cura), Prezzo, Disponibile (sì o no). Le altre sono nel modello.</span>' +
       '<label class="btn soft mid filebtn">' + (c.fileName ? esc(c.fileName) + ' · cambia file' : 'Scegli il file') +
@@ -618,9 +698,21 @@
       render();
     });
   }
+  function loadWeek() {
+    return staffRpc('staff_agenda_week', { p_from: S.weekFrom }).then(function (w) {
+      S.week = w; if (S.step === 'agenda' && S.agView === 'week' && !S.busy) render();
+    }).catch(failed);
+  }
   function goAgenda(date) {
-    stopScan(); S.step = 'agenda'; S.error = ''; S.agenda = null; S.blockAt = ''; S.agDate = date || null;
-    render(); loadAgenda(); window.scrollTo(0, 0);
+    stopScan(); S.step = 'agenda'; S.error = ''; S.blockAt = '';
+    if (date) S.agView = 'day';
+    if (S.agView === 'week') { S.week = null; S.weekFrom = null; render(); loadWeek(); }
+    else { S.agenda = null; S.agDate = date || null; render(); loadAgenda(); }
+    window.scrollTo(0, 0);
+  }
+  function shiftWeek(n) {
+    if (!S.week) return;
+    S.weekFrom = isoAdd(S.week.from, 7 * n); S.week = null; S.error = ''; render(); loadWeek(); window.scrollTo(0, 0);
   }
   function shiftDay(n) {
     if (!S.agenda) return;
@@ -652,7 +744,7 @@
   function goCatalog() {
     stopScan(); S.step = 'catalog'; S.error = '';
     render(); window.scrollTo(0, 0);
-    staffRpc('staff_catalog').then(function (i) { S.cat.info = i; if (S.step === 'catalog' && !S.busy) render(); }).catch(failed);
+    staffRpc('staff_catalog').then(function (i) { S.cat.info = i; if (S.step === 'catalog' && !S.busy) render(); return loadProducts(); }).catch(failed);
     S.offerSaved = false;
     staffRpc('staff_offers').then(function (o) { S.offers = o; if (S.step === 'catalog' && !S.busy && !typing()) render(); }).catch(failed);
   }
@@ -709,6 +801,7 @@
         (loose.length ? ' Ancora senza prodotto con questo nome o codice: ' + loose.slice(0, 8).join(', ') + (loose.length > 8 ? '…' : '') + '.' : '') +
         (bad.length ? ' Non caricate (servono file JPG, PNG o WebP): ' + bad.slice(0, 8).join(', ') + (bad.length > 8 ? '…' : '') + '.' : '');
       S.cat.info = await staffRpc('staff_catalog');
+      S.cat.list = await staffRpc('staff_products');
     } catch (e) {
       c.photoMsg = '';
       if (e && e.message === 'SESSION_EXPIRED') endShift(ERR.SESSION_EXPIRED); else S.error = errText(e);
@@ -735,7 +828,7 @@
       S.ordersOpen = r.orders_open || 0;
       if ((S.step === 'scan' || S.step === 'catalog') && ((r.orders && r.orders.length && !first) || openBefore !== S.ordersOpen)) render();
       if (S.step === 'orders' && !S.busy) loadOrders();
-      if (S.step === 'agenda' && !S.busy && !S.blockAt) loadAgenda();
+      if (S.step === 'agenda' && !S.busy && !S.blockAt) { if (S.agView === 'week') loadWeek(); else loadAgenda(); }
     }).catch(function (e) { if (e.message === 'SESSION_EXPIRED') { endShift(ERR.SESSION_EXPIRED); render(); } });
   }
   function openMember(args, notFound) {
@@ -821,6 +914,7 @@
       run(async function () {
         var r = await staffRpc('staff_products_publish', { p_rows: c.rows });
         c.published = r; c.info = r.catalog; c.rows = null; c.preview = null; c.fileName = '';
+        c.list = await staffRpc('staff_products');
       });
     },
     template: function () {
@@ -830,6 +924,19 @@
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
     },
+    'ag-day': function () {
+      if (S.agView === 'day') return;
+      S.agView = 'day'; S.agenda = null; S.agDate = null; S.error = ''; render(); loadAgenda();
+    },
+    'ag-week': function () {
+      if (S.agView === 'week') return;
+      S.agView = 'week'; S.weekFrom = S.agenda ? isoAdd(S.agenda.date, -((localDate(S.agenda.date).getDay() + 6) % 7)) : null; S.week = null; S.blockAt = ''; S.error = ''; render(); loadWeek();
+    },
+    'week-prev': function () { shiftWeek(-1); },
+    'week-next': function () { shiftWeek(1); },
+    'week-day': function (el) { goAgenda(el.dataset.date); },
+    'list-toggle': function () { S.cat.listOpen = !S.cat.listOpen; render(); },
+    'list-cat': function (el) { S.cat.listCat = el.dataset.cat; render(); },
     'day-prev': function () { shiftDay(-1); },
     'day-next': function () { shiftDay(1); },
     'block-open': function (el) { S.blockAt = S.blockAt === el.dataset.time ? '' : el.dataset.time; S.error = ''; render(); },

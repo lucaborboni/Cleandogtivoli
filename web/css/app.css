@@ -317,3 +317,16 @@ input[type="date"] { min-width: 0; }
 button.pack-card { width: 100%; border: none; text-align: left; font: inherit; cursor: pointer; background: linear-gradient(135deg, #0F7C8C 0%, #14A3A8 100%); }
 .pack-card .soft { color: #E3F7F8; }
 .pack-card .stamp { height: 40px; }
+
+/* Staff: week of bookings, product list */
+.wk-day { width: 100%; text-align: left; border: none; font: inherit; color: inherit; gap: 6px; cursor: pointer; }
+.wk-day.today { box-shadow: inset 0 0 0 2px var(--blue); }
+.wk-day.past { opacity: .55; cursor: default; }
+.wk-head { display: flex; align-items: center; gap: 8px; }
+.wk-name { flex: 1; }
+.wk-row { display: flex; align-items: center; gap: 10px; min-height: 32px; border-top: 1px solid #E9ECF2; padding-top: 6px; }
+.wk-who { flex: 1; min-width: 0; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-row { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-bottom: 1px solid #E9ECF2; }
+.pl-row:last-child { border-bottom: none; }
+.pl-row .ph { width: 48px; height: 48px; }
+.ph.nophoto { font-size: 10px; font-weight: 700; text-align: center; line-height: 1.1; background: var(--orange-soft); color: var(--brown); padding: 2px; }
