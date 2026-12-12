@@ -521,7 +521,7 @@
   }
   function rules() {
     var R = S.rules;
-    var head = '<div><h1>Regole del Club</h1><p class="sub">Solo per il titolare. Cambiano le regole per tutti i soci.</p></div>';
+    var head = '<div><h1>Regole del Club</h1><p class="sub">Cambiano le regole per tutti i soci: controlla bene prima di salvare.</p></div>';
     if (!R) return '<div class="screen">' + alertNote() + head + (S.error ? errorNote() : '<p class="muted small">Carico…</p>') + '</div>';
     var rows = R.rules.filter(function (x) { return x.key !== 'slot_minutes'; }).map(function (x) {
       var v = S.rulesEdit[x.key] != null ? S.rulesEdit[x.key] : Number(x.value);

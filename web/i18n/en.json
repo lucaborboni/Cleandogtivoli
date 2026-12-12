@@ -246,7 +246,8 @@
     "ORDER_NOT_FOUND": "We can no longer find this order.",
     "BAD_WEEKS": "Choose between 1 and 30 weeks.",
     "ALBUM_FULL": "The album is full: delete a photo to add another.",
-    "BAD_VALUE": "Check the details you entered."
+    "BAD_VALUE": "Check the details you entered.",
+    "session": "Your session has expired: please sign in again with your email."
   },
   "book": {
     "title": "Book a wash",

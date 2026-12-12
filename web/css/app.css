@@ -309,3 +309,6 @@ ul.plain { margin: 6px 0 0; padding-left: 18px; font-weight: 600; }
 a.btn.small, .btn.small { min-height: 44px; }
 input[type="date"] { min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .switch > span, .switch > span::after { transition: none; } }
+
+/* ---- "Powered by Netlify" badge (added by the hosting plan): keep it just above the bottom bar, never over the buttons */
+#nl-badge-frame { bottom: calc(68px + env(safe-area-inset-bottom)) !important; }

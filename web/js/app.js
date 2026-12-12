@@ -5,6 +5,11 @@
   'use strict';
 
   var cfg = window.CLEANDOG;
+  // Opened from the email link: the new login replaces any older one kept on this phone.
+  // Two logins handled at the same moment can leave the app with none.
+  if (/[#&]access_token=/.test(location.hash)) {
+    try { localStorage.removeItem('sb-' + cfg.supabaseUrl.split('//')[1].split('.')[0] + '-auth-token'); } catch (e) { /* storage not available */ }
+  }
   var sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
   var root = document.getElementById('app');
   var LOGO = 'img/logo-176.png';
@@ -76,6 +81,7 @@
     var e = S.t.err;
     if (m === 'BAD_PHOTO') return S.t.album.bad;
     if (m === 'PUSH_FAILED') return S.t.push.failed;
+    if (m === 'SESSION_LOST') return S.t.err.session;
     if (e[m]) return tx(e[m], { cost: S.data ? S.data.voucher.points_cost : 100 });
     if (/failed to fetch|network|load failed/i.test(m)) return e.offline;
     if (/rate limit/i.test(m)) return e.rate;
@@ -104,8 +110,47 @@
     S.t = await res.json();
     document.documentElement.lang = S.lang;
   }
+  // ---- keeping the login alive
+  // The database refuses a call that arrives without a valid login. When that happens to a member who is logged in,
+  // the app first tries to put the login back (fresh token, or the last working login kept in memory) and repeats the call.
+  // Only if that fails does it show the login screen, with a clear message, instead of errors on every screen.
+  var kept = null;        // last working login
+  var leaving = false;    // true while the member signs out on purpose
+  var recovering = null;
+  function isAuthError(e) {
+    return !!e && (e.code === '42501' || e.code === 'PGRST301' || e.code === 'PGRST302' || e.code === 'PGRST303' || e.status === 401 || /jwt/i.test(e.message || ''));
+  }
+  function recover() {
+    if (recovering) return recovering;
+    recovering = (async function () {
+      try {
+        var cur = (await sb.auth.getSession()).data.session;
+        if (cur) {
+          var r = await sb.auth.refreshSession();
+          if (!r.error && r.data.session) return true;
+        }
+        if (kept && kept.refresh_token) {
+          var s = await sb.auth.setSession({ access_token: kept.access_token, refresh_token: kept.refresh_token });
+          if (!s.error && s.data.session) return true;
+        }
+      } catch (e) { /* treated as not recovered */ }
+      return false;
+    })();
+    recovering.then(function () { recovering = null; }, function () { recovering = null; });
+    return recovering;
+  }
+  function sessionLost() {
+    kept = null;
+    clearMember();
+    S.busy = false; S.screen = 'login'; S.error = S.t.err.session;
+    render();
+  }
   async function rpc(name, args) {
     var r = await sb.rpc(name, args || {});
+    if (r.error && isAuthError(r.error) && (S.data || S.session) && !leaving) {
+      if (await recover()) r = await sb.rpc(name, args || {});
+      if (r.error && isAuthError(r.error)) { sessionLost(); throw new Error('SESSION_LOST'); }
+    }
     if (r.error) throw r.error;
     return r.data;
   }
@@ -1210,8 +1255,10 @@
         if (paths.length) await sb.storage.from('album').remove(paths);
         try { await pushOff(); } catch (e) { /* the account goes anyway */ }
         await rpc('club_delete_account');
+        leaving = true; kept = null;
         var deleted = S.t.privacy.deleted;
         try { await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* the login is already gone */ }
+        leaving = false;
         clearMember();
         S.form = {}; localStorage.removeItem('cd_signup');
         S.screen = 'welcome'; S.notice = deleted;
@@ -1224,7 +1271,8 @@
     logout: function () {
       run(async function () {
         try { await pushOff(); } catch (e) { /* signing out matters more */ }
-        await sb.auth.signOut();
+        leaving = true; kept = null;
+        try { await sb.auth.signOut(); } finally { leaving = false; }
         clearMember();
         S.screen = 'welcome';
       });
@@ -1298,8 +1346,17 @@
       var invite = new URLSearchParams(location.search).get('amico');
       if (invite && /^[A-Za-z0-9]{3,12}$/.test(invite) && !S.form.code) { S.form.code = invite.toUpperCase(); saveForm(); }
       render();
+      sb.auth.onAuthStateChange(function (event, session) {
+        if (session) { S.session = session; kept = session; return; }
+        if (event !== 'SIGNED_OUT' || leaving) { if (event === 'SIGNED_OUT') S.session = null; return; }
+        // The login went away without the member asking: try to put it back before showing the login screen.
+        setTimeout(function () {
+          recover().then(function (ok) { if (!ok && (S.data || S.session)) sessionLost(); });
+        }, 0);
+      });
       var r = await sb.auth.getSession();
       S.session = r.data.session;
+      if (S.session) kept = S.session;
       if (S.session) await enter(); else go('welcome');
       // A tap on a phone notification opens the list of messages.
       if (new URLSearchParams(location.search).get('apri') === 'notes') {
@@ -1312,9 +1369,5 @@
       S.error = errText(e);
       render();
     }
-    sb.auth.onAuthStateChange(function (event, session) {
-      S.session = session;
-      if (event === 'SIGNED_OUT' && S.data) { S.data = null; go('welcome'); }
-    });
   })();
 })();

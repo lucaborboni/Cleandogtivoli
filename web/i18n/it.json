@@ -246,7 +246,8 @@
     "ORDER_NOT_FOUND": "Non troviamo più questo ordine.",
     "BAD_WEEKS": "Scegli tra 1 e 30 settimane.",
     "ALBUM_FULL": "Album pieno: elimina una foto per aggiungerne un'altra.",
-    "BAD_VALUE": "Controlla i dati inseriti."
+    "BAD_VALUE": "Controlla i dati inseriti.",
+    "session": "La sessione è scaduta: entra di nuovo con la tua email."
   },
   "book": {
     "title": "Prenota un lavaggio",
