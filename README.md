@@ -84,3 +84,7 @@ Customer login uses a one-time code sent by email. In Supabase → Authenticatio
 - Login emails go out through Resend (custom SMTP in Supabase: host smtp.resend.com, port 465, user resend; the key is kept in Supabase only), from club@cleandogtivoli.com. The "Magic link or OTP" and "Confirm sign up" templates carry the 6-digit code `{{ .Token }}`; email OTP length is 6. DNS for the sender (DKIM and SPF records) is managed where the domain is registered.
 - URL configuration → Site URL: the app's address.
 - Before real customers: set a custom SMTP sender. Supabase's built-in sender only delivers to the project's own team and only a few emails per hour.
+
+## Poster
+
+`poster/` holds the A4 poster for the till (QR code to the customer app). `poster.html` is the source; open it in Chrome and print to PDF (A4, no margins, background graphics on) after changing a text.

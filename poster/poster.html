@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Clean Dog Club - poster</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Caveat+Brush&display=swap" rel="stylesheet">
+<style>
+  @page { size: A4; margin: 0; }
+  :root { --blue: #2A3EB1; --blue-deep: #1E2E8C; --orange: #F7931E; --orange-soft: #FFE6CC; --brown: #6B3A00; --aqua: #D6EEF6; --ink: #0B1533; --muted: #5B6478; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  html, body { margin: 0; padding: 0; }
+  body { font-family: 'Nunito', sans-serif; color: var(--ink); }
+  .sheet { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: #FFFFFF; }
+
+  /* top band */
+  .top { position: absolute; left: 0; top: 0; width: 210mm; height: 128mm; background: linear-gradient(160deg, var(--blue) 0%, var(--blue-deep) 100%); }
+  .top::after { content: ''; position: absolute; left: -10mm; right: -10mm; bottom: -22mm; height: 44mm; background: #FFFFFF; border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
+  .bubble { position: absolute; border-radius: 50%; background: rgba(255,255,255,0.10); border: 0.5mm solid rgba(255,255,255,0.22); }
+  .paw { position: absolute; }
+
+  .brand { position: absolute; top: 13mm; left: 0; width: 210mm; display: flex; align-items: center; justify-content: center; gap: 4mm; }
+  .brand img { width: 20mm; height: 20mm; border-radius: 50%; background: #FFFFFF; padding: 1mm; }
+  .brand .name { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 26pt; letter-spacing: 0.6pt; color: #FFFFFF; }
+  .brand .tag { font-family: 'Caveat Brush', cursive; font-size: 32pt; color: var(--orange); transform: rotate(-5deg) translateY(-1mm); }
+
+  h1 { position: absolute; top: 41mm; left: 14mm; width: 182mm; margin: 0; text-align: center; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 43pt; line-height: 1.04; letter-spacing: 0.3pt; color: #FFFFFF; }
+  h1 em { font-style: normal; color: var(--orange); }
+  .lead { position: absolute; top: 81mm; left: 20mm; width: 170mm; margin: 0; text-align: center; font-family: 'Caveat Brush', cursive; font-size: 25pt; line-height: 1.1; color: #DDE4FF; }
+
+  /* QR card */
+  .qr { position: absolute; top: 99mm; left: 57mm; width: 96mm; padding: 7mm 7mm 5mm; background: #FFFFFF; border-radius: 9mm; box-shadow: 0 2mm 9mm rgba(11,21,51,0.20); border: 1.2mm solid var(--orange); text-align: center; }
+  .qr svg { display: block; width: 79.6mm; height: 79.6mm; }
+  .qr .cap { margin-top: 3.5mm; font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 15pt; color: var(--blue); }
+  .hint { position: absolute; top: 141mm; font-family: 'Caveat Brush', cursive; font-size: 19pt; line-height: 1.05; color: var(--brown); text-align: center; width: 40mm; }
+  .hint.l { left: 11mm; transform: rotate(-6deg); }
+  .hint.r { left: 159mm; transform: rotate(5deg); }
+  .arrow { position: absolute; top: 160mm; width: 22mm; height: 14mm; }
+  .arrow.l { left: 31mm; }
+  .arrow.r { left: 157mm; transform: scaleX(-1); }
+
+  /* benefits */
+  .benefits { position: absolute; top: 211mm; left: 13mm; width: 184mm; display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; }
+  .b { border-radius: 6mm; padding: 4.5mm 3.5mm 4mm; text-align: center; }
+  .b:nth-child(1) { background: #E9EDFB; }
+  .b:nth-child(2) { background: var(--orange-soft); }
+  .b:nth-child(3) { background: var(--aqua); }
+  .b .ico { width: 13mm; height: 13mm; margin: 0 auto 2mm; display: block; }
+  .b .t { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 14.5pt; line-height: 1.1; color: var(--blue); }
+  .b:nth-child(2) .t { color: var(--brown); }
+  .b .d { margin-top: 1.2mm; font-weight: 700; font-size: 10.5pt; line-height: 1.25; color: var(--ink); }
+
+  .also { position: absolute; top: 257.5mm; left: 13mm; width: 184mm; text-align: center; font-weight: 800; font-size: 12pt; color: var(--muted); }
+  .also b { color: var(--blue); }
+
+  .foot { position: absolute; left: 0; bottom: 0; width: 210mm; height: 27mm; background: var(--blue); color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; padding: 0 14mm; }
+  .foot .url { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 19pt; letter-spacing: 0.3pt; }
+  .foot .small { font-weight: 700; font-size: 10pt; line-height: 1.3; opacity: 0.9; }
+  .foot .right { text-align: right; font-weight: 700; font-size: 10.5pt; line-height: 1.35; }
+  .foot .free { display: inline-block; background: var(--orange); color: var(--ink); font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 12.5pt; padding: 1mm 4mm; border-radius: 99mm; margin-bottom: 1mm; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="paw" viewBox="0 0 100 100">
+    <ellipse cx="22" cy="42" rx="10" ry="13" transform="rotate(-18 22 42)"/>
+    <ellipse cx="40" cy="24" rx="10" ry="14" transform="rotate(-6 40 24)"/>
+    <ellipse cx="61" cy="24" rx="10" ry="14" transform="rotate(6 61 24)"/>
+    <ellipse cx="79" cy="42" rx="10" ry="13" transform="rotate(18 79 42)"/>
+    <path d="M50 46c14 0 27 14 27 27 0 9-7 13-14 13-5 0-9-3-13-3s-8 3-13 3c-7 0-14-4-14-13 0-13 13-27 27-27z"/>
+  </symbol>
+</svg>
+
+<div class="sheet">
+  <div class="top">
+    <div class="bubble" style="left:-14mm; top:60mm; width:44mm; height:44mm"></div>
+    <div class="bubble" style="left:182mm; top:18mm; width:34mm; height:34mm"></div>
+    <div class="bubble" style="left:168mm; top:70mm; width:14mm; height:14mm"></div>
+    <div class="bubble" style="left:22mm; top:24mm; width:9mm; height:9mm"></div>
+    <svg class="paw" style="left:12mm; top:8mm; width:15mm; height:15mm; transform:rotate(-22deg)" fill="rgba(255,255,255,0.13)"><use href="#paw"/></svg>
+    <svg class="paw" style="left:183mm; top:96mm; width:13mm; height:13mm; transform:rotate(18deg)" fill="rgba(255,255,255,0.13)"><use href="#paw"/></svg>
+  </div>
+
+  <div class="brand"><img src="icon-512.png" alt=""><span class="name">CLEAN DOG</span><span class="tag">Club</span></div>
+  <h1>La tessera del tuo cane<br>è <em>sul telefono</em></h1>
+  <p class="lead">Lavaggi gratis, buoni sconto e tante sorprese</p>
+
+  <div class="hint l">Apri la<br>fotocamera</div>
+  <svg class="arrow l" viewBox="0 0 88 56" fill="none" stroke="#6B3A00" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8c14 30 38 40 72 36"/><path d="M64 32l15 12-17 9"/></svg>
+  <div class="hint r">Inquadra<br>il codice</div>
+  <svg class="arrow r" viewBox="0 0 88 56" fill="none" stroke="#6B3A00" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8c14 30 38 40 72 36"/><path d="M64 32l15 12-17 9"/></svg>
+
+  <div class="qr"><div id="code"></div><div class="cap">Iscriviti in un minuto</div></div>
+
+  <div class="benefits">
+    <div class="b"><svg class="ico" fill="#2A3EB1"><use href="#paw"/></svg><div class="t">Raccogli le zampe</div><div class="d">Ogni lavaggio vale una zampa: completa la tessera e il lavaggio è gratis</div></div>
+    <div class="b"><svg class="ico" viewBox="0 0 100 100" fill="none" stroke="#6B3A00" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 36h72v12a10 10 0 000 20v12H14V68a10 10 0 000-20z"/><path d="M40 38v6M40 54v6M40 70v8" stroke-width="5"/><path d="M56 66l14-16" stroke-width="6"/></svg><div class="t">Punti in boutique</div><div class="d">Ogni acquisto ti dà punti che diventano buoni sconto</div></div>
+    <div class="b"><svg class="ico" viewBox="0 0 100 100" fill="none" stroke="#2A3EB1" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"><circle cx="36" cy="34" r="14"/><path d="M10 84c0-16 11-26 26-26s26 10 26 26"/><circle cx="72" cy="40" r="10"/><path d="M70 60c12 0 20 8 20 20"/></svg><div class="t">Porta un amico</div><div class="d">Un regalo per lui e uno per te quando si iscrive con il tuo codice</div></div>
+  </div>
+  <p class="also">E in più: <b>prenoti il lavaggio</b> e <b>ordini dal negozio</b> direttamente dall'app.</p>
+
+  <div class="foot">
+    <div><div class="small">Non riesci a inquadrare? Scrivi nel browser</div><div class="url">club.cleandogtivoli.com</div></div>
+    <div class="right"><span class="free">È gratis</span><br>Scan to join · Free</div>
+  </div>
+</div>
+
+<script src="qrcode.js"></script>
+<script>
+  var q = qrcode(0, 'Q');
+  q.addData('https://club.cleandogtivoli.com');
+  q.make();
+  var n = q.getModuleCount(), parts = [];
+  for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (q.isDark(r, c)) parts.push('M' + c + ' ' + r + 'h1v1h-1z');
+  document.getElementById('code').innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 ' + (n + 2) + ' ' + (n + 2) + '" shape-rendering="crispEdges"><rect x="-1" y="-1" width="' + (n + 2) + '" height="' + (n + 2) + '" fill="#fff"/><path fill="#0B1533" d="' + parts.join('') + '"/></svg>';
+</script>
+</body>
+</html>
