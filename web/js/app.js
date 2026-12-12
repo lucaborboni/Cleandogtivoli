@@ -75,6 +75,7 @@
     var m = (err && (err.message || err.error_description)) || '';
     var e = S.t.err;
     if (m === 'BAD_PHOTO') return S.t.album.bad;
+    if (m === 'PUSH_FAILED') return S.t.push.failed;
     if (e[m]) return tx(e[m], { cost: S.data ? S.data.voucher.points_cost : 100 });
     if (/failed to fetch|network|load failed/i.test(m)) return e.offline;
     if (/rate limit/i.test(m)) return e.rate;
@@ -664,6 +665,84 @@
       '<span class="h2">' + esc(t.listTitle) + '</span>' + list + '<p class="muted small">' + esc(t.hint) + '</p></div>';
   }
 
+  // ------------------------------------------------------------------ phone notifications (web push)
+  // S.push: off (can be turned on), on, blocked (refused in the phone settings),
+  // ios (iPhone: the app must be on the Home Screen first), none (this browser cannot show them).
+  S.push = 'none'; S.pushSaved = false;
+  function pushCan() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function b64ToBytes(b) {
+    var p = b.replace(/-/g, '+').replace(/_/g, '/');
+    while (p.length % 4) p += '=';
+    var raw = atob(p), out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  async function pushSave(sub) {
+    var j = sub.toJSON();
+    await rpc('club_push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: navigator.userAgent.slice(0, 200) });
+    S.pushSaved = true;
+    return j.endpoint;
+  }
+  async function pushCheck() {
+    var before = S.push;
+    try {
+      if (!pushCan()) {
+        var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        var onHome = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+        S.push = ios && !onHome ? 'ios' : 'none';
+      } else if (Notification.permission === 'denied') S.push = 'blocked';
+      else {
+        var reg = await navigator.serviceWorker.register('/sw.js');
+        var sub = await reg.pushManager.getSubscription();
+        if (sub && Notification.permission === 'granted') {
+          S.push = 'on';
+          if (S.data && !S.pushSaved) pushSave(sub).catch(function () {});   // keeps this phone linked to this member
+        } else S.push = 'off';
+      }
+    } catch (e) { S.push = 'none'; }
+    if (before !== S.push && (S.screen === 'settings' || S.screen === 'notes') && !S.busy) render();
+  }
+  // Called straight from the tap on the button: the phone asks its own "allow?" question only then.
+  async function pushOn() {
+    var perm = await Notification.requestPermission();
+    if (perm !== 'granted') { S.push = perm === 'denied' ? 'blocked' : 'off'; return; }
+    var key = await rpc('club_push_key');
+    if (!key) throw new Error('PUSH_FAILED');
+    var reg = await navigator.serviceWorker.register('/sw.js');
+    await navigator.serviceWorker.ready;
+    var sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+    var endpoint = await pushSave(sub);
+    S.push = 'on';
+    // A first notification, so the customer sees at once that it works.
+    fetch(cfg.supabaseUrl + '/functions/v1/push-send', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ test: endpoint })
+    }).catch(function () {});
+  }
+  async function pushOff() {
+    if (!pushCan()) return;
+    var reg = await navigator.serviceWorker.getRegistration();
+    var sub = reg ? await reg.pushManager.getSubscription() : null;
+    if (sub) {
+      try { await rpc('club_push_unsubscribe', { p_endpoint: sub.endpoint }); } catch (e) { /* the phone side is removed anyway */ }
+      await sub.unsubscribe();
+    }
+    S.pushSaved = false;
+    S.push = Notification.permission === 'denied' ? 'blocked' : 'off';
+  }
+  function pushCard(short) {
+    var t = S.t.push, p = S.push, body;
+    if (short && (p === 'on' || p === 'none')) return '';
+    if (p === 'on') body = '<span class="muted small">' + esc(t.on) + '</span>' +
+      '<button class="link grey small" style="align-self:flex-start" data-act="push-off"' + (S.busy ? ' disabled' : '') + '>' + esc(t.turnOff) + '</button>';
+    else if (p === 'off') body = '<span class="muted small">' + esc(t.off) + '</span>' +
+      '<button class="btn primary mid" data-act="push-on"' + (S.busy ? ' disabled' : '') + '>' + esc(t.turnOn) + '</button>';
+    else if (p === 'ios') body = '<span class="muted small">' + esc(t.ios) + '</span>' +
+      '<button class="btn soft small" data-go="install">' + esc(t.howInstall) + '</button>';
+    else body = '<span class="muted small">' + esc(p === 'blocked' ? t.blocked : t.none) + '</span>';
+    return '<div class="card"><span class="card-title">' + esc(t.title) + '</span>' + body + '</div>';
+  }
+
   var EMAIL_MESSAGES = false;   // messages by email need the shop's email sender: the choice shows once it exists
   var NOTE_GO = { order_ready: 'basket', level_up: 'levels', level_ended: 'levels', level_ending: 'levels', friend_first_wash: 'friends',
     paws_expiring: 'card', points_expiring: 'card', free_wash_expiring: 'card', package_expiring: 'packs', food_low: 'dog',
@@ -695,7 +774,7 @@
       body = rows ? '<div class="card list">' + rows + '</div>' : '<p class="card">' + esc(t.empty) + '</p>';
     }
     return '<div class="screen"><div class="row" style="gap:8px"><h1>' + esc(t.title) + '</h1>' +
-      '<button class="link" data-go="settings">' + esc(t.settings) + '</button></div>' + body + '</div>';
+      '<button class="link" data-go="settings">' + esc(t.settings) + '</button></div>' + (list ? errorNote() : '') + pushCard(true) + body + '</div>';
   }
 
   function toggle(key, on, title, sub) {
@@ -710,7 +789,7 @@
     var rows = ['wash', 'food', 'offers', 'expiry', 'challenge'].map(function (k) {
       return toggle(k, p[k], t.r[k][0], tx(t.r[k][1], { dog: S.data.dog.name, d: days }));
     }).join('');
-    return '<div class="screen">' + back + '<div class="card list">' + rows + '</div>' +
+    return '<div class="screen">' + back + pushCard(false) + '<div class="card list">' + rows + '</div>' +
       (!EMAIL_MESSAGES ? '<p class="muted small">' + esc(t.hintApp) + '</p>' : '<div class="card"><span class="bold">' + esc(t.chLabel) + '</span>' +
       '<div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">' +
       '<button data-pref="channel" data-on="app" aria-pressed="' + (p.channel === 'app') + '">' + esc(t.chApp) + '</button>' +
@@ -877,6 +956,7 @@
     if (screen === 'book') loadBook();
     if (screen === 'home' || screen === 'offers') loadOffers(screen === 'home');
     if (screen === 'notes') loadNotes();
+    if (S.data && (screen === 'home' || screen === 'notes' || screen === 'settings')) pushCheck();
     if (screen === 'settings' || screen === 'privacy') loadPrefs();
     if (['levels', 'terms', 'info', 'friends', 'settings'].indexOf(screen) >= 0) loadInfo();
     if (screen === 'friends') refresh().then(function () { if (S.screen === 'friends' && !S.busy) render(); }).catch(function () {});
@@ -1128,6 +1208,7 @@
         var ph = S.photos || await rpc('club_photos');
         var paths = ph.photos.map(function (p) { return p.path; });
         if (paths.length) await sb.storage.from('album').remove(paths);
+        try { await pushOff(); } catch (e) { /* the account goes anyway */ }
         await rpc('club_delete_account');
         var deleted = S.t.privacy.deleted;
         try { await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* the login is already gone */ }
@@ -1136,8 +1217,13 @@
         S.screen = 'welcome'; S.notice = deleted;
       });
     },
+    'push-on': function () {
+      run(async function () { try { await pushOn(); } catch (e) { throw new Error('PUSH_FAILED'); } });
+    },
+    'push-off': function () { run(pushOff); },
     logout: function () {
       run(async function () {
+        try { await pushOff(); } catch (e) { /* signing out matters more */ }
         await sb.auth.signOut();
         clearMember();
         S.screen = 'welcome';
@@ -1215,6 +1301,11 @@
       var r = await sb.auth.getSession();
       S.session = r.data.session;
       if (S.session) await enter(); else go('welcome');
+      // A tap on a phone notification opens the list of messages.
+      if (new URLSearchParams(location.search).get('apri') === 'notes') {
+        history.replaceState(null, '', location.pathname);
+        if (S.data) go('notes');
+      }
     } catch (e) {
       if (!S.t) { root.innerHTML = '<div class="page"><p class="loading">Clean Dog Club: connessione assente. Riprova.</p></div>'; return; }
       S.screen = S.session ? 'welcome' : 'welcome';

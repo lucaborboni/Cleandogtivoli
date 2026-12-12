@@ -14,7 +14,7 @@ The app never takes payment. All four stages of the specification are built:
 | 3 · Shop | Product file upload (.xlsx or .csv) with preview, photos, basket, orders for collection, food timer. |
 | 4 · Club | Levels (Friend, Club, Ambassador) with 10% head start, friend code rewards and milestones, monthly challenge, offers and news, notifications with a weekly promotional limit, dog profile, album, info, terms, privacy. |
 
-Not built: push notifications on the phone and messages by email. Messages appear in the app (bell icon). Email delivery needs the shop's email sender (see the last section).
+Phone notifications (web push): a member taps "Attiva le notifiche" in the app, allows them on the phone, and every Club message then also arrives as a normal notification. On iPhone this works only when the app has been added to the Home Screen (iOS 16.4 or later). Not built: messages by email; they need the shop's email sender (see the last section).
 
 ## Structure
 
@@ -22,12 +22,14 @@ Not built: push notifications on the phone and messages by email. Messages appea
 | --- | --- |
 | `web/` | The site as served. Plain HTML, CSS and JavaScript: nothing to build. |
 | `web/js/app.js`, `web/js/staff.js` | Customer app and staff app. |
+| `web/sw.js` | Service worker: shows the phone notifications and opens the app when one is tapped. |
 | `web/js/files.js` | Reads the product file (.xlsx, .csv), unpacks photo .zip files and shrinks photos, in the browser. |
 | `web/i18n/it.json`, `web/i18n/en.json` | All customer-facing text, one file per language. |
 | `web/config.js` | Supabase address and publishable key (public by design). |
 | `web/vendor/` | Pinned libraries: supabase-js 2.45.4, qrcode-generator 1.4.4, jsQR 1.4.0. |
 | `supabase/migrations/` | The database: tables, club rules, and the functions the apps call. |
 | `supabase/functions/product-photo/` | Edge function that stores a product photo sent by staff. |
+| `supabase/functions/push-send/` | Edge function that sends a new message to the member's phones. |
 | `supabase/tests/` | Automated tests for the rules, one file per stage. |
 | `netlify.toml` | Hosting settings (publish folder `web`). |
 
@@ -39,6 +41,7 @@ Not built: push notifications on the phone and messages by email. Messages appea
 - Balances are never stored. Paws and points are always calculated from the entries, so every operation can be undone exactly. Undo is logged with staff name and time in `audit_log`.
 - All rule numbers (paws for a free wash, expiry months, points per euro, voucher size, wash prices, level thresholds, friend rewards, challenge, message limits) are rows in the `settings` table. The owner changes them in the staff app, tab "Regole"; the apps follow at once.
 - A daily job (`club-daily-job`, 09:00 UTC, pg_cron) ends or renews levels and creates the reminders: expiring paws, points, free wash, package and level, low food, wash rhythm, birthday, then at most one promotional message (offer or monthly challenge) per member every 7 days, never at night and only with marketing consent.
+- Phone notifications: a trigger on `notifications` calls the `push-send` function (through `pg_net`) for members with a row in `push_subscriptions`. The signing key pair is created by the function on its first run and kept in `push_config`; a phone that withdrew its permission is removed automatically.
 - Product photos are in the public storage bucket `products`; album photos are in the private bucket `album`, readable only by their owner.
 - Deleting an account from the app removes the member, the dog, the history, the photos and the login.
 

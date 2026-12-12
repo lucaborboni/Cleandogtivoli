@@ -623,5 +623,19 @@
     "no": "Annulla",
     "owner": "Titolare dei dati: Clean Dog Tivoli · {email}",
     "deleted": "Account eliminato: i tuoi dati non ci sono più."
+  },
+  "push": {
+    "title": "Notifiche sul telefono",
+    "off": "Ricevi i messaggi del Club anche quando l'app è chiusa.",
+    "on": "Attive su questo telefono.",
+    "turnOn": "Attiva le notifiche",
+    "turnOff": "Disattiva su questo telefono",
+    "blocked": "Le notifiche sono bloccate: riattivale nelle impostazioni del telefono, alla voce Clean Dog (o del browser).",
+    "ios": "Su iPhone: aggiungi prima Clean Dog alla schermata Home e apri l'app da lì. Poi torna in questa pagina.",
+    "howInstall": "Come aggiungere l'app",
+    "none": "Questo browser non mostra notifiche: trovi i messaggi nella campanella in alto.",
+    "failed": "Non riesco ad attivare le notifiche su questo telefono. Riprova.",
+    "testTitle": "Notifiche attive",
+    "testBody": "Da ora i messaggi del Clean Dog Club arrivano anche qui."
   }
 }

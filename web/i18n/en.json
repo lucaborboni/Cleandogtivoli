@@ -623,5 +623,19 @@
     "no": "Cancel",
     "owner": "Data controller: Clean Dog Tivoli · {email}",
     "deleted": "Account deleted: your data is gone."
+  },
+  "push": {
+    "title": "Notifications on your phone",
+    "off": "Get the Club messages even when the app is closed.",
+    "on": "On for this phone.",
+    "turnOn": "Turn on notifications",
+    "turnOff": "Turn off on this phone",
+    "blocked": "Notifications are blocked: turn them back on in your phone settings, under Clean Dog (or your browser).",
+    "ios": "On iPhone: first add Clean Dog to your Home Screen and open the app from there. Then come back to this page.",
+    "howInstall": "How to add the app",
+    "none": "This browser does not show notifications: you find your messages under the bell at the top.",
+    "failed": "Notifications could not be turned on for this phone. Please try again.",
+    "testTitle": "Notifications are on",
+    "testBody": "From now on the Clean Dog Club messages arrive here too."
   }
 }
