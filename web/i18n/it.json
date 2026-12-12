@@ -1,10 +1,20 @@
 {
   "langBtn": "English",
   "langAria": "Switch to English",
-  "tabs": { "home": "Home", "card": "Tessera", "book": "Prenota", "shop": "Negozio", "dog": "Il mio cane" },
+  "tabs": {
+    "home": "Home",
+    "card": "Tessera",
+    "book": "Prenota",
+    "shop": "Negozio",
+    "dog": "Il mio cane"
+  },
   "loading": "Un attimo…",
   "optional": "facoltativo",
-  "levels": { "friend": "Friend", "club": "Club", "ambassador": "Ambassador" },
+  "levels": {
+    "friend": "Friend",
+    "club": "Club",
+    "ambassador": "Ambassador"
+  },
   "welcome": {
     "title": "Benvenuto nel Clean Dog Club",
     "sub": "Lavaggi, boutique e amici: più vieni a trovarci, più vantaggi hai.",
@@ -21,7 +31,8 @@
     "needEmail": "Scrivi un indirizzo email valido: ti mandiamo lì il codice per entrare.",
     "needDog": "Scrivi il nome del tuo cane.",
     "join": "Entra nel Club",
-    "have": "Hai già la tessera? Accedi"
+    "have": "Hai già la tessera? Accedi",
+    "terms": "Regolamento del Club"
   },
   "login": {
     "title": "Bentornato",
@@ -39,8 +50,16 @@
   "install": {
     "title": "Metti Clean Dog sulla schermata Home",
     "sub": "Così la tessera si apre in un tocco.",
-    "iphone": ["Tocca il pulsante Condividi del browser", "Scegli «Aggiungi alla schermata Home»", "Apri Clean Dog dalla nuova icona"],
-    "android": ["Tocca il menu ⋮ del browser", "Scegli «Installa app» o «Aggiungi a schermata Home»", "Apri Clean Dog dalla nuova icona"],
+    "iphone": [
+      "Tocca il pulsante Condividi del browser",
+      "Scegli «Aggiungi alla schermata Home»",
+      "Apri Clean Dog dalla nuova icona"
+    ],
+    "android": [
+      "Tocca il menu ⋮ del browser",
+      "Scegli «Installa app» o «Aggiungi a schermata Home»",
+      "Apri Clean Dog dalla nuova icona"
+    ],
     "done": "Fatto, entra nel Club",
     "later": "Lo faccio dopo"
   },
@@ -66,7 +85,25 @@
     "level": "Il tuo livello",
     "rate": "{r} punti per ogni €1 in boutique",
     "rate1": "1 punto per ogni €1 in boutique",
-    "cta": "Mostra la tessera alla cassa"
+    "cta": "Mostra la tessera alla cassa",
+    "orderReady": "Il tuo ordine è pronto: ti aspettiamo in negozio.",
+    "orderSent": "Stiamo preparando il tuo ordine.",
+    "levelPct": "{pct}% verso {next}",
+    "levelTop": "Il livello più alto",
+    "levelNudge": "Ci sei quasi",
+    "chTitle": "Sfida di {month}: {rule}",
+    "chWash1": "1 lavaggio",
+    "chWashN": "{n} lavaggi",
+    "chBuy1": "1 acquisto in boutique",
+    "chBuyN": "{n} acquisti in boutique",
+    "chProgress": "{done} di {steps} fatto · +{pct}% verso {next}",
+    "chProgressTop": "{done} di {steps} fatto · +{pct}% per confermare il livello",
+    "chDone": "Sfida completata: +{pct}% di avanzamento",
+    "chAria": "{done} passi su {steps} fatti",
+    "welcomeHalf": "Codice amico attivo: il primo lavaggio di {dog} è scontato del {pct}%.",
+    "offersAll": "Vedi tutte le offerte",
+    "offerNews": "Novità in boutique",
+    "offerMembers": "Offerta soci"
   },
   "card": {
     "title": "La tua tessera",
@@ -88,7 +125,13 @@
     "rules": "Buono valido solo in boutique, su una spesa di almeno {min}, uno per acquisto.",
     "ptsExp": "{p} punti scadono {when}."
   },
-  "when": { "today": "oggi", "tomorrow": "domani", "days": "tra {n} giorni", "weeks": "tra {n} settimane", "week": "tra 1 settimana" },
+  "when": {
+    "today": "oggi",
+    "tomorrow": "domani",
+    "days": "tra {n} giorni",
+    "weeks": "tra {n} settimane",
+    "week": "tra 1 settimana"
+  },
   "history": {
     "title": "Movimenti",
     "sub": "Zampe e punti degli ultimi mesi.",
@@ -108,17 +151,69 @@
       "points_friend": "Acquisto di un amico",
       "points_voucher": "Buono usato",
       "points_correction": "Correzione dello staff",
-      "points_expired": "Punti scaduti"
+      "points_expired": "Punti scaduti",
+      "package_activated": "Pacchetto {name} attivato",
+      "package_wash": "Lavaggio dal pacchetto",
+      "level_club": "Sei salito a Club",
+      "level_ambassador": "Sei salito ad Ambassador",
+      "challenge_done": "Sfida del mese completata"
     }
   },
   "dog": {
     "member": "{name} · socio n. {no}",
     "install": "App sulla Home",
-    "logout": "Esci"
+    "logout": "Esci",
+    "size": {
+      "small": "taglia piccola",
+      "medium": "taglia media",
+      "large": "taglia grande"
+    },
+    "coat": {
+      "short": "pelo corto",
+      "medium": "pelo medio",
+      "long": "pelo lungo",
+      "curly": "pelo riccio"
+    },
+    "bday": "Compleanno il {date}",
+    "bdayGift": "Compleanno il {date}: ti aspetta un regalo",
+    "rhTitle": "Ritmo lavaggio",
+    "rhEvery": "Ogni {n} settimane",
+    "rhEvery1": "Ogni settimana",
+    "rhNone": "Scegli ogni quanto lavare {dog}: ti ricordiamo noi quando è ora.",
+    "rhDue": "L'ultimo lavaggio è di {when}: è il momento giusto.",
+    "rhOk": "Prossimo lavaggio verso il {date}.",
+    "rhNoWash": "Il conto parte dal primo lavaggio.",
+    "rhBook": "Prenota",
+    "edit": "Modifica il profilo",
+    "editTitle": "Profilo di {dog}",
+    "breed": "Razza",
+    "coatLabel": "Pelo",
+    "coatNone": "Non indicato",
+    "birthday": "Compleanno",
+    "rhythm": "Lavaggio ogni",
+    "weeks": "{n} settimane",
+    "week1": "1 settimana",
+    "rhythmOff": "Nessun promemoria",
+    "sizeNote": "La taglia la imposta lo staff in negozio: decide il prezzo del lavaggio.",
+    "save": "Salva",
+    "cancel": "Annulla",
+    "album": "Album di {dog}",
+    "albumSub0": "Una foto dopo ogni lavaggio: guarda com'è cambiato.",
+    "albumSubN": "{n} foto",
+    "albumSub1": "1 foto",
+    "links": {
+      "friends": "Porta un amico",
+      "levels": "Livelli e privilegi",
+      "offers": "Offerte e novità",
+      "settings": "Notifiche e contatti",
+      "info": "Info e contatti",
+      "terms": "Regolamento",
+      "privacy": "Privacy e dati",
+      "history": "Movimenti"
+    }
   },
   "soon": {
     "bookTitle": "Prenota un lavaggio",
-    "shopTitle": "Negozio",
     "text": "In arrivo: questa parte dell'app si accende nelle prossime settimane. Intanto ti aspettiamo in negozio."
   },
   "err": {
@@ -132,6 +227,401 @@
     "VOUCHER_NO_POINTS": "Per il buono servono {cost} punti.",
     "PRIVACY_REQUIRED": "Per entrare serve accettare l'informativa privacy.",
     "NAME_REQUIRED": "Scrivi il tuo nome.",
-    "DOG_REQUIRED": "Scrivi il nome del tuo cane."
+    "DOG_REQUIRED": "Scrivi il nome del tuo cane.",
+    "SLOT_TAKEN": "Questo orario è appena stato preso. Scegline un altro.",
+    "SLOT_TOO_SOON": "Questo orario è troppo vicino: scegline uno più avanti.",
+    "SLOT_CLOSED": "In questo orario il negozio è chiuso.",
+    "ALREADY_BOOKED": "Hai già una prenotazione: annullala prima di farne un’altra.",
+    "TOO_LATE_TO_CANCEL": "Manca troppo poco: per disdire chiama il negozio.",
+    "BOOKING_NOT_FOUND": "Non troviamo più questa prenotazione.",
+    "PACKAGE_ACTIVE": "Hai già un pacchetto attivo.",
+    "BAD_PACKAGE": "Questo pacchetto non è disponibile.",
+    "EMPTY_ORDER": "Il carrello è vuoto.",
+    "PRODUCT_UNAVAILABLE": "Un prodotto non è più disponibile: ho aggiornato il carrello.",
+    "BAD_QTY": "Controlla le quantità nel carrello.",
+    "PICKUP_CLOSED": "In quel giorno il negozio è chiuso: scegli un altro ritiro.",
+    "BAD_PICKUP": "Scegli quando passi a ritirare.",
+    "TOO_MANY_ORDERS": "Hai già più ordini aperti: aspetta che siano pronti.",
+    "ORDER_NOT_OPEN": "Questo ordine è già pronto: per annullarlo chiama il negozio.",
+    "ORDER_NOT_FOUND": "Non troviamo più questo ordine.",
+    "BAD_WEEKS": "Scegli tra 1 e 30 settimane.",
+    "ALBUM_FULL": "Album pieno: elimina una foto per aggiungerne un'altra.",
+    "BAD_VALUE": "Controlla i dati inseriti."
+  },
+  "book": {
+    "title": "Prenota un lavaggio",
+    "sub": "Scegli giorno e ora: la vasca ti aspetta, senza fila.",
+    "slots": "Orari disponibili",
+    "legend": "Lavaggio da {min} minuti: taglia piccola {s}, media {m}, grande {l}. Gli orari barrati non sono disponibili.",
+    "legendShort": "Lavaggio da {min} minuti. Gli orari barrati non sono disponibili.",
+    "btn": "Prenota {day} alle {time}",
+    "choose": "Scegli un orario libero",
+    "done": "Prenotato: {day} alle {time}",
+    "arrived": "Sei in vasca: buon lavaggio!",
+    "pay": "Paghi alla cassa con gettone, carta o pacchetto. Puoi annullare fino a {min} minuti prima.",
+    "payLate": "Paghi alla cassa con gettone, carta o pacchetto. Per disdire ora chiama il negozio.",
+    "cancel": "Annulla prenotazione",
+    "packs": "Pacchetti lavaggio: Smart, Dinamico, Illimitato",
+    "noDays": "Al momento non ci sono giorni prenotabili.",
+    "daysAria": "Giorno"
+  },
+  "packs": {
+    "title": "Pacchetti lavaggio",
+    "sub": "Paghi una volta alla cassa e usi i lavaggi quando vuoi. In grande il prezzo per {dog}, taglia {size}.",
+    "subNoSize": "Paghi una volta alla cassa e usi i lavaggi quando vuoi. Il prezzo dipende dalla taglia del cane.",
+    "washes": "{n} lavaggi · senza scadenza",
+    "washesMonths": "{n} lavaggi · vale {m} mesi",
+    "unlimited": "Lavaggi illimitati · vale {m} mesi",
+    "sizes": "Piccola {s} · Media {m} · Grande {l}",
+    "from": "da {p}",
+    "want": "Lo voglio",
+    "wait": "Richiesto: si attiva quando paghi alla cassa",
+    "has": "Hai già un pacchetto attivo",
+    "note": "Un pacchetto alla volta, per un cane e la sua taglia. I lavaggi del pacchetto non caricano zampe.",
+    "activeLeft": "{name} attivo: restano {n} lavaggi",
+    "activeLeft1": "{name} attivo: resta 1 lavaggio",
+    "activeUnl": "{name} attivo: lavaggi illimitati fino al {date}",
+    "activeHint": "Alla cassa mostra la tessera: lo staff scala un lavaggio per visita.",
+    "back": "Torna alle prenotazioni",
+    "size": {
+      "small": "piccola",
+      "medium": "media",
+      "large": "grande"
+    }
+  },
+  "shop": {
+    "title": "Negozio",
+    "cart": "Carrello",
+    "cartN": "Carrello · {n}",
+    "all": "Tutto",
+    "cats": {
+      "Cibo": "Cibo",
+      "Snack": "Snack",
+      "Accessori": "Accessori",
+      "Cura": "Cura"
+    },
+    "empty": "Stiamo riempiendo gli scaffali: i prodotti arrivano presto.",
+    "emptyCat": "Nessun prodotto in questa categoria.",
+    "add": "Aggiungi",
+    "lessAria": "Uno in meno",
+    "moreAria": "Uno in più",
+    "photo": "Foto",
+    "ambYours": "Prezzo Ambassador",
+    "ambLocked": "Ambassador {p}",
+    "orderSent": "Ordine n. {no} inviato: lo stiamo preparando",
+    "orderReady": "Ordine n. {no} pronto: ti aspettiamo in negozio"
+  },
+  "basket": {
+    "title": "Il tuo ordine",
+    "sub": "Lo prepariamo noi: ritiri e paghi in negozio.",
+    "empty": "Il carrello è vuoto.",
+    "back": "Vai al negozio",
+    "when": "Quando passi a ritirare?",
+    "today": "Oggi",
+    "tomorrow": "Domani",
+    "next_wash": "Al prossimo lavaggio",
+    "total": "Totale",
+    "send": "Invia l'ordine al negozio",
+    "sent": "Ordine inviato: qui sotto vedi quando è pronto per il ritiro.",
+    "note": "Nessun pagamento online: paghi al ritiro e carichi i punti con la tessera.",
+    "orders": "I tuoi ordini",
+    "orderNo": "Ordine n. {no}",
+    "status": {
+      "sent": "In preparazione",
+      "ready": "Pronto per il ritiro",
+      "collected": "Ritirato",
+      "cancelled": "Annullato"
+    },
+    "pickOn": "Ritiro: {date}",
+    "pickWash": "Ritiro: al prossimo lavaggio",
+    "cancel": "Annulla ordine"
+  },
+  "food": {
+    "title": "Il cibo di {dog}",
+    "intro": "Segna quando apri un sacco nuovo: l'app stima quando finisce.",
+    "pick": "Che cibo mangia?",
+    "pickNone": "Un cibo che non è in negozio",
+    "start": "Ho aperto un sacco nuovo",
+    "prod": "{name} · sacco da {kg} kg",
+    "prodPlain": "{name}",
+    "other": "Cibo non in negozio",
+    "subNew": "Sacco aperto oggi.",
+    "sub": "Aperto {ago}: dovrebbe finire tra circa {d} giorni.",
+    "sub1": "Aperto {ago}: dovrebbe finire domani.",
+    "soon": "Sta per finire: è ora di riordinare.",
+    "over": "Dovrebbe essere finito: hai aperto un sacco nuovo?",
+    "agoDays": "{n} giorni fa",
+    "agoDay": "ieri",
+    "agoWeeks": "{n} settimane fa",
+    "agoWeek": "una settimana fa",
+    "lasts": "Di solito dura",
+    "weeks": "{n} settimane",
+    "week": "1 settimana",
+    "openedOn": "Sacco aperto il {date}",
+    "ends": "Finisce verso il {date}",
+    "reserve": "Aggiungi un sacco al carrello",
+    "reserved": "Nel carrello · togli",
+    "stop": "Togli il timer"
+  },
+  "bell": "Notifiche",
+  "back": "Indietro",
+  "lv": {
+    "title": "Livelli e privilegi",
+    "sub": "Sali con lavaggi e acquisti in boutique. Il livello vale {m} mesi: ti avvisiamo {k} mesi prima.",
+    "yours": "Il tuo livello",
+    "yoursUntil": "Il tuo livello · fino al {date}",
+    "next": "Prossimo livello · sei al {pct}%",
+    "keep": "Per confermarlo dopo la scadenza sei al {pct}%.",
+    "short": "Scorciatoia amici: con {c} amici attivi sali a Club, con {a} ad Ambassador.",
+    "rate": "{r} punti per ogni €1 in boutique",
+    "rate1": "1 punto per ogni €1 in boutique",
+    "start": "All'iscrizione",
+    "friend": [
+      "Tessera lavaggi: ogni {n} lavaggi, uno gratis",
+      "Parti già dal {p}% verso il livello Club"
+    ],
+    "club": [
+      "Novità in anteprima",
+      "Regalo di compleanno per il cane"
+    ],
+    "ambassador": [
+      "Prezzi riservati",
+      "Lavaggio gratis al compleanno",
+      "Dog Box in priorità"
+    ],
+    "terms": "Leggi il regolamento"
+  },
+  "offers": {
+    "title": "Offerte e novità",
+    "all": "Tutte",
+    "members": "Solo soci",
+    "news": "Novità",
+    "empty": "Nessuna offerta in questo momento: torna a trovarci presto.",
+    "until": "Fino al {date}",
+    "lockedFor": "Riservata ai soci {level}: da sbloccare",
+    "ambLocked": "Prezzo Ambassador {p}: da sbloccare",
+    "ambYours": "Prezzo Ambassador {p}",
+    "toShop": "Vai al negozio",
+    "kindOffer": "Offerta soci",
+    "kindNews": "Novità",
+    "forLevel": "Per i soci {level}"
+  },
+  "friends": {
+    "title": "Porta un amico nel Club",
+    "sub": "Più amici porti, più vantaggi avete.",
+    "b1": "Al tuo amico: primo lavaggio scontato del {pct}%",
+    "b1half": "Al tuo amico: primo lavaggio a metà prezzo",
+    "b2": "A te: 1 zampa quando fa il primo lavaggio",
+    "b3": "A te: 1 punto ogni €{e} che spende in boutique, per {m} mesi",
+    "codeLabel": "Il tuo codice",
+    "copy": "Copia",
+    "copied": "Copiato",
+    "share": "Condividi su WhatsApp",
+    "waText": "Vieni al Clean Dog Club di Tivoli con il mio codice {code}: il primo lavaggio è scontato. {url}",
+    "active": "Amici attivi: {n}",
+    "next": "Ancora {k} per: {reward}",
+    "allDone": "Hai raggiunto tutti i traguardi.",
+    "mFriends": "{n} amici",
+    "rw": {
+      "free_wash": "1 lavaggio gratis",
+      "club": "Livello Club per {m} mesi",
+      "ambassador": "Livello Ambassador per {m} mesi"
+    },
+    "listTitle": "I tuoi amici",
+    "done": "Primo lavaggio fatto · +1 zampa per te",
+    "waiting": "Iscritto · manca il primo lavaggio",
+    "none": "Nessun amico ancora: condividi il tuo codice.",
+    "hint": "Un amico è attivo dopo il primo lavaggio pagato. Valgono solo gli amici invitati da te."
+  },
+  "notes": {
+    "title": "Notifiche",
+    "empty": "Nessuna notifica per ora.",
+    "settings": "Scegli cosa ricevere",
+    "types": {
+      "order_ready": [
+        "Ordine n. {order_no} pronto",
+        "Passa a ritirarlo in negozio: paghi alla cassa."
+      ],
+      "level_up": [
+        "Sei salito a {levelName}",
+        "Vale fino al {ends}. Guarda i tuoi nuovi privilegi."
+      ],
+      "level_ended": [
+        "Il tuo livello ora è {levelName}",
+        "I mesi del livello sono finiti: con lavaggi e acquisti risali."
+      ],
+      "level_ending": [
+        "Il livello {levelName} vale fino al {ends}",
+        "Sei al {keep_pct}% per confermarlo: continua con lavaggi e acquisti."
+      ],
+      "friend_first_wash": [
+        "{name} e {dog} sono nel Club",
+        "Primo lavaggio fatto: +1 zampa per te."
+      ],
+      "paws_expiring": [
+        "Zampe in scadenza",
+        "La zampa più vecchia scade il {date}: un lavaggio in più e sei più vicino a quello gratis."
+      ],
+      "points_expiring": [
+        "{points} punti in scadenza",
+        "Scadono il {date}: usali con un buono in boutique."
+      ],
+      "free_wash_expiring": [
+        "Lavaggio gratis in scadenza",
+        "Usalo entro il {date}."
+      ],
+      "package_expiring": [
+        "Il tuo pacchetto sta per finire",
+        "Vale fino al {date}."
+      ],
+      "food_low": [
+        "Scorta di cibo",
+        "{product}: dovrebbe finire verso il {ends}. Aggiungi un sacco al carrello."
+      ],
+      "wash_reminder": [
+        "È ora del lavaggio di {dog}",
+        "Prenota la vasca: scegli giorno e ora."
+      ],
+      "birthday": [
+        "Buon compleanno, {dog}!",
+        "Tanti auguri da tutto il Clean Dog: passa a trovarci."
+      ],
+      "offer": [
+        "{title}",
+        "Guarda le offerte e le novità."
+      ],
+      "challenge": [
+        "Sfida del mese",
+        "{rule} entro il {ends}: avanzi del {reward_pct}% verso il prossimo livello."
+      ],
+      "challenge_done": [
+        "Sfida completata",
+        "+{reward_pct}% di avanzamento verso il prossimo livello."
+      ]
+    }
+  },
+  "settings": {
+    "title": "Notifiche e contatti",
+    "sub": "Scegli tu cosa ricevere e dove.",
+    "r": {
+      "wash": [
+        "Promemoria lavaggio",
+        "Secondo il ritmo di {dog}"
+      ],
+      "food": [
+        "Scorta di cibo",
+        "Avviso quando sta per finire"
+      ],
+      "offers": [
+        "Offerte e novità",
+        "Al massimo una a settimana"
+      ],
+      "expiry": [
+        "Scadenze",
+        "Una volta sola, negli ultimi {d} giorni"
+      ],
+      "challenge": [
+        "Sfide e livello",
+        "Una sfida al mese"
+      ]
+    },
+    "chLabel": "Dove ti scriviamo",
+    "chApp": "App",
+    "chMail": "Email",
+    "hintApp": "Trovi i messaggi nella campanella in alto, appena apri l'app.",
+    "hintMail": "Via email, a {email}. Finché l'invio via email non è attivo trovi tutto nella campanella dell'app.",
+    "promise": "La nostra promessa: al massimo 1 messaggio promozionale a settimana, mai di notte. Puoi cambiare idea quando vuoi."
+  },
+  "album": {
+    "intro": "Una foto dopo ogni lavaggio: guarda com'è cambiato.",
+    "add": "Aggiungi una foto",
+    "caption": "Didascalia (facoltativa)",
+    "uploading": "Carico la foto…",
+    "remove": "Elimina",
+    "empty": "Ancora nessuna foto.",
+    "bad": "Non riesco a leggere questa foto: prova con un'altra.",
+    "photoOf": "Foto del {date}"
+  },
+  "info": {
+    "title": "Info e contatti",
+    "hours": "Orari",
+    "closed": "chiuso",
+    "and": "e",
+    "days": [
+      "Lunedì",
+      "Martedì",
+      "Mercoledì",
+      "Giovedì",
+      "Venerdì",
+      "Sabato",
+      "Domenica"
+    ],
+    "map": "Apri in Maps",
+    "call": "Chiama",
+    "write": "Scrivi",
+    "contacts": "Contatti",
+    "how": "Come funziona il lavaggio",
+    "steps": [
+      "Fai salire il cane nella vasca",
+      "Avvia la macchina con il gettone o la carta",
+      "Lava e asciuga: shampoo, balsamo e phon sono inclusi",
+      "Fai scendere il cane: la vasca si disinfetta da sola"
+    ]
+  },
+  "terms": {
+    "title": "Regolamento del Club",
+    "sub": "Le regole in breve. Se cambiano, ti avvisiamo prima.",
+    "levels": "Livelli",
+    "l1": "All'iscrizione",
+    "l2": "Da {a} di spesa in {m} mesi",
+    "lNote": "Conta la spesa di lavaggi e boutique insieme. Il livello vale {v} mesi. I nuovi soci partono dal {p}% verso Club.",
+    "sections": [
+      [
+        "Zampe",
+        "1 zampa per ogni lavaggio pagato. Con {paws} zampe hai un lavaggio gratis, da usare entro {fw} mesi: non carica zampe. Ogni zampa vale {pawm} mesi."
+      ],
+      [
+        "Punti e buoni",
+        "{rf} punto per €1 in boutique ({rc} Club, {ra} Ambassador). {vp} punti = buono da {va}, solo in boutique, su una spesa di almeno {vm}, uno per acquisto. I punti valgono {ptm} mesi: i più vecchi si usano per primi."
+      ],
+      [
+        "Amici",
+        "Il tuo amico ha il primo lavaggio scontato del {fd}%. Tu ricevi 1 zampa e, per {frm} mesi, 1 punto ogni €{fe} che spende in boutique. Con {f1} amici attivi hai 1 lavaggio gratis, con {f2} il livello Club, con {f3} il livello Ambassador. Valgono solo gli amici invitati da te."
+      ],
+      [
+        "Sfida del mese",
+        "Una sfida al mese: chi la completa avanza del {cp}% verso il livello successivo. Non dà punti né zampe."
+      ],
+      [
+        "Pacchetti",
+        "{packs}. Uno alla volta, per un cane e la sua taglia. I lavaggi del pacchetto non caricano zampe."
+      ],
+      [
+        "Messaggi",
+        "Al massimo 1 messaggio promozionale ogni {gap} giorni, mai di notte. Le scadenze si vedono negli ultimi {nd} giorni, con un solo promemoria."
+      ]
+    ],
+    "packN": "{name}: {n} lavaggi, senza scadenza",
+    "packU": "{name}: lavaggi illimitati per {m} mesi",
+    "updated": "Aggiornato il {date}"
+  },
+  "privacy": {
+    "title": "Privacy e dati",
+    "sub": "Decidi tu cosa possiamo fare con i tuoi dati.",
+    "notice": "Informativa privacy",
+    "accepted": "Accettata il {date}",
+    "req": "Obbligatoria",
+    "pv1": "Offerte e novità",
+    "pv1s": "Messaggi promozionali",
+    "pv2": "Suggerimenti su misura",
+    "pv2s": "In base agli acquisti per {dog}",
+    "export": "Scarica i miei dati",
+    "exportOk": "File scaricato: contiene tutti i tuoi dati del Club.",
+    "delete": "Elimina il mio account",
+    "ask": "Sei sicuro? Perdi zampe, punti e livello, e non si può annullare.",
+    "yes": "Sì, elimina",
+    "no": "Annulla",
+    "owner": "Titolare dei dati: Clean Dog Tivoli · {email}",
+    "deleted": "Account eliminato: i tuoi dati non ci sono più."
   }
 }

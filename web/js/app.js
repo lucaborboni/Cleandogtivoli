@@ -1,4 +1,5 @@
-/* Clean Dog Club · customer app (stage 1: sign-up, login, home, club card, activity).
+/* Clean Dog Club · customer app (sign-up, login, home, club card, activity, bookings, wash packages, shop, food timer,
+   levels, friends, challenge, offers, notifications, dog profile and album, info, terms, privacy).
    The app only shows what the database calculates: paws, points and vouchers can change at the till only. */
 (function () {
   'use strict';
@@ -15,6 +16,17 @@
     session: null,
     data: null,          // member state from the database
     history: null,
+    bookData: null,      // bookable days and the member's booking
+    bkDay: null,
+    bkSlot: null,
+    shop: null,          // products on sale and the member's orders
+    cart: loadCart(), cat: 'all', pickup: null, orderSent: false,
+    offers: null, ofFilter: 'all',   // offers and news
+    notes: null,         // notifications
+    prefs: null,         // message choices and consents
+    info: null,          // opening hours, contacts, rule numbers
+    photos: null, photoUrls: {}, photoUrlsAt: 0, photoCaption: '',
+    dogEdit: null, delAsk: false, exported: false, copied: false, notice: '',
     form: loadForm(),    // sign-up form, kept until the card exists
     email: '',           // address the code was sent to
     codeFor: 'login',    // 'login' or 'signup'
@@ -29,6 +41,11 @@
   function loadForm() {
     try { return JSON.parse(localStorage.getItem('cd_signup')) || {}; } catch (e) { return {}; }
   }
+  function loadCart() {
+    try { return JSON.parse(localStorage.getItem('cd_cart')) || {}; } catch (e) { return {}; }
+  }
+  function saveCart() { localStorage.setItem('cd_cart', JSON.stringify(S.cart)); }
+  function cartCount() { return Object.keys(S.cart).reduce(function (a, k) { return a + S.cart[k]; }, 0); }
   function saveForm() { localStorage.setItem('cd_signup', JSON.stringify(S.form)); }
   function esc(v) {
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
@@ -57,6 +74,7 @@
   function errText(err) {
     var m = (err && (err.message || err.error_description)) || '';
     var e = S.t.err;
+    if (m === 'BAD_PHOTO') return S.t.album.bad;
     if (e[m]) return tx(e[m], { cost: S.data ? S.data.voucher.points_cost : 100 });
     if (/failed to fetch|network|load failed/i.test(m)) return e.offline;
     if (/rate limit/i.test(m)) return e.rate;
@@ -73,8 +91,11 @@
     home: '<svg aria-hidden="true" viewBox="0 0 24 24" class="ico-line"><path d="M3 11l9-7 9 7"></path><path d="M5 10v10h14V10"></path></svg>',
     card: '<svg aria-hidden="true" viewBox="0 0 24 24" class="ico-line"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3M21 14v3M14 21h3M21 21v-1"></path></svg>',
     book: '<svg aria-hidden="true" viewBox="0 0 24 24" class="ico-line"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M8 3v4M16 3v4"></path></svg>',
-    shop: '<svg aria-hidden="true" viewBox="0 0 24 24" class="ico-line"><path d="M5 8h14l-1 12H6L5 8z"></path><path d="M9 8V7a3 3 0 016 0v1"></path></svg>'
+    shop: '<svg aria-hidden="true" viewBox="0 0 24 24" class="ico-line"><path d="M5 8h14l-1 12H6L5 8z"></path><path d="M9 8V7a3 3 0 016 0v1"></path></svg>',
+    lock: '<svg aria-hidden="true" viewBox="0 0 24 24" class="ico-line"><rect x="5" y="11" width="14" height="9" rx="2"></rect><path d="M8 11V8a4 4 0 018 0v3"></path></svg>'
   };
+
+  ICON.bell = '<svg aria-hidden="true" viewBox="0 0 24 24" class="ico-line"><path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15L6 17z"></path><path d="M10 21h4"></path></svg>';
 
   // ------------------------------------------------------------------ data
   async function loadStrings() {
@@ -118,11 +139,12 @@
   // ------------------------------------------------------------------ screens
   function header() {
     return '<div class="top"><div class="brand"><img src="' + LOGO + '" alt=""><span class="brand-name">CLEAN DOG</span>' +
-      '<span class="brand-tag">Club</span></div><div class="top-actions">' +
+      '<span class="brand-tag">Club</span></div><div class="top-actions">' + bellBtn() +
       '<button class="top-btn" data-act="lang" aria-label="' + esc(S.t.langAria) + '">' + esc(S.t.langBtn) + '</button></div></div>';
   }
   function tabs() {
-    var cur = { history: 'card', install: 'dog' }[S.screen] || S.screen;
+    var cur = { history: 'card', install: 'dog', packs: 'book', basket: 'shop', levels: 'home', offers: 'home', notes: 'home',
+      friends: 'dog', settings: 'dog', album: 'dog', info: 'dog', terms: 'dog', privacy: 'dog' }[S.screen] || S.screen;
     function tab(id, icon) {
       return '<button data-go="' + id + '"' + (cur === id ? ' aria-current="page"' : '') + '>' + icon + '<span>' + esc(S.t.tabs[id]) + '</span></button>';
     }
@@ -148,6 +170,7 @@
       '<span class="bubble" style="right:22px;bottom:-14px;width:44px;height:44px"></span>' +
       '<img src="' + LOGO + '" alt=""><div class="col" style="position:relative"><span class="t1">CLEAN DOG</span><span class="t2">SELF DOG WASH</span></div></div>' +
       '<div><h1>' + esc(w.title) + '</h1><p class="sub big">' + esc(signedIn ? w.completeSub : w.sub) + '</p></div>' +
+      (S.notice ? '<p class="note aqua">' + esc(S.notice) + '</p>' : '') +
       field('f-name', w.name, 'name', 'text', 'autocomplete="name" maxlength="80"') +
       '<div class="grid2">' +
       (signedIn
@@ -162,7 +185,7 @@
       (signedIn
         ? '<button class="link grey" data-act="logout">' + esc(S.t.dog.logout) + '</button>'
         : '<button class="link" data-go="login">' + esc(w.have) + '</button>') +
-      '</div>';
+      '<button class="link grey small" data-go="terms">' + esc(w.terms) + '</button></div>';
   }
 
   function login() {
@@ -223,7 +246,9 @@
     var vt = ready > 1 ? tx(h.vouchers, { n: ready, amount: amount }) : ready === 1 ? tx(h.voucher1, { amount: amount })
       : tx(h.voucherMore, { k: d.voucher.points_cost - d.points.balance, amount: amount });
     var rate = Number(d.points.rate) === 1 ? h.rate1 : tx(h.rate, { r: num(d.points.rate) });
-    return '<div class="screen"><div><h1>' + esc(tx(h.hello, { name: firstName(d.member.name), dog: dog })) + '</h1><p class="sub">' + esc(last) + '</p></div>' +
+    var ords = d.orders || [], ord = ords.filter(function (o) { return o.status === 'ready'; })[0] || ords.filter(function (o) { return o.status === 'sent'; })[0];
+    var ordNote = ord ? '<button class="strip aqua" data-go="basket"><span>' + esc(ord.status === 'ready' ? h.orderReady : h.orderSent) + '</span><span aria-hidden="true" class="chev">›</span></button>' : '';
+    return '<div class="screen"><div><h1>' + esc(tx(h.hello, { name: firstName(d.member.name), dog: dog })) + '</h1><p class="sub">' + esc(last) + '</p></div>' + ordNote + halfNote() +
       '<div class="blue-card"><span class="bubble" style="right:-26px;top:-30px;width:110px;height:110px"></span>' +
       '<span class="bubble" style="left:-20px;bottom:-28px;width:80px;height:80px;background:rgba(255,255,255,0.07)"></span>' +
       '<div class="row" style="align-items:baseline"><span class="fredoka" style="font-weight:600;font-size:18px">' + esc(h.cardTitle) + '</span>' +
@@ -232,8 +257,7 @@
       '<div class="col" style="gap:2px"><span class="bold">' + esc(line) + '</span>' + exp + '</div></div>' +
       '<div class="home-grid"><div class="card" style="grid-column:span 2"><span class="muted small" style="font-weight:600">' + esc(h.points) + '</span>' +
       '<span class="big-number">' + num(d.points.balance) + '</span><span class="muted small">' + esc(vt) + '</span></div>' +
-      '<div class="card" style="grid-column:span 3"><span class="muted small" style="font-weight:600">' + esc(h.level) + '</span>' +
-      '<span class="level-name">' + esc(S.t.levels[d.member.level]) + '</span><span class="muted small">' + esc(rate) + '</span></div></div>' +
+      levelCard() + '</div>' + challengeCard() + offerCard() +
       '<button class="btn cta big" data-go="card">' + esc(h.cta) + '</button></div>';
   }
 
@@ -283,7 +307,7 @@
         if (e.paws) v = (e.paws > 0 ? '+' : '−') + tx(Math.abs(e.paws) === 1 ? h.paw : h.paws, { n: Math.abs(e.paws) });
         else if (e.points) v = (e.points > 0 ? '+' : '−') + tx(h.points, { n: num(Math.abs(e.points)) });
         var plus = e.paws > 0 || e.points > 0 || e.kind === 'free_wash_unlocked';
-        return '<div class="item short"><span class="col"><span class="bold">' + esc(h.kinds[e.kind] || e.kind) + '</span>' +
+        return '<div class="item short"><span class="col"><span class="bold">' + esc(tx(h.kinds[e.kind] || e.kind, { name: e.name || '' })) + '</span>' +
           '<span class="muted tiny">' + esc(dayMonth(e.at)) + '</span></span>' +
           '<span class="heavy small" style="flex:none;color:' + (plus ? 'var(--blue)' : 'var(--muted)') + '">' + esc(v) + '</span></div>';
       }).join('') + '</div>';
@@ -292,12 +316,528 @@
   }
 
   function dog() {
-    var d = S.data, t = S.t;
-    return '<div class="screen"><div><h1 style="line-height:1.2">' + esc(d.dog.name) + '</h1>' +
-      '<p class="sub">' + esc(tx(t.dog.member, { name: d.member.name, no: d.member.member_no })) + '</p></div>' +
-      '<div class="grid3"><button class="btn soft small" data-go="history">' + esc(t.card.history) + '</button>' +
-      '<button class="btn soft small" data-go="install">' + esc(t.dog.install) + '</button>' +
-      '<button class="btn outline small" data-act="logout">' + esc(t.dog.logout) + '</button></div></div>';
+    var d = S.data, t = S.t, g = d.dog, td = t.dog;
+    if (S.dogEdit) return dogEdit();
+    var meta = [g.breed, g.size ? td.size[g.size] : null, g.coat ? td.coat[g.coat] : null].filter(Boolean).join(' · ');
+    var bday = '';
+    if (g.birthday) {
+      var when = localDate(g.birthday).toLocaleDateString(loc(), { day: 'numeric', month: 'long' });
+      bday = '<p class="note aqua small">' + esc(tx(d.level.level === 'friend' ? td.bday : td.bdayGift, { date: when })) + '</p>';
+    }
+    var links = ['friends', 'levels', 'offers', 'settings', 'info', 'terms', 'privacy', 'history'].map(function (k) {
+      return '<button class="item short" data-go="' + k + '"><span class="bold">' + esc(td.links[k]) + '</span><span class="chev" aria-hidden="true">›</span></button>';
+    }).join('');
+    return '<div class="screen"><div class="row" style="align-items:flex-start;gap:8px"><div><h1 style="line-height:1.2">' + esc(g.name) + '</h1>' +
+      (meta ? '<p class="sub">' + esc(meta) + '</p>' : '') +
+      '<p class="muted small" style="margin:2px 0 0">' + esc(tx(td.member, { name: d.member.name, no: d.member.member_no })) + '</p></div>' +
+      '<button class="link" style="flex:none" data-act="dog-edit">' + esc(td.edit) + '</button></div>' + bday + errorNote() +
+      rhythmCard() + foodCard() + albumCard() + '<div class="card list links">' + links + '</div>' +
+      '<div class="grid2 tight"><button class="btn soft small" data-go="install">' + esc(td.install) + '</button>' +
+      '<button class="btn outline small" data-act="logout">' + esc(td.logout) + '</button></div></div>';
+  }
+
+  function localDate(iso) { return new Date(iso + 'T12:00:00'); }
+  function dayLong(iso) {
+    return localDate(iso).toLocaleDateString(S.lang === 'it' ? 'it-IT' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+  }
+  function book() {
+    var b = S.t.book, bd = S.bookData;
+    var head = '<div><h1>' + esc(b.title) + '</h1><p class="sub">' + esc(b.sub) + '</p></div>';
+    var packsLink = '<button class="strip" data-go="packs"><span>' + esc(b.packs) + '</span><span aria-hidden="true" class="chev">›</span></button>';
+    if (!bd) return '<div class="screen">' + head + '<p class="loading">' + esc(S.t.loading) + '</p>' + errorNote() + '</div>';
+    if (!bd.days.length) return '<div class="screen">' + head + '<p class="card">' + esc(b.noDays) + '</p>' + packsLink + '</div>';
+    var day = bd.days.filter(function (d) { return d.date === S.bkDay; })[0] || bd.days[0];
+    var mine = bd.mine;
+    var loc = S.lang === 'it' ? 'it-IT' : 'en-GB';
+    var pills = bd.days.map(function (d) {
+      var dt = localDate(d.date);
+      return '<button data-act="pick-day" data-day="' + d.date + '" aria-pressed="' + (d.date === day.date) + '" aria-label="' + esc(dayLong(d.date)) + '">' +
+        '<span class="wd">' + esc(dt.toLocaleDateString(loc, { weekday: 'short' }).replace('.', '')) + '</span><span class="dn">' + dt.getDate() + '</span></button>';
+    }).join('');
+    var slots = day.slots.map(function (sl) {
+      var isMine = mine && mine.date === day.date && mine.time === sl.t;
+      var sel = isMine || (!mine && sl.free && S.bkSlot === sl.t);
+      return '<button class="slot' + (sl.free || isMine ? '' : ' full') + '" data-act="pick-slot" data-slot="' + sl.t + '" aria-pressed="' + !!sel + '"' +
+        (sl.free && !mine ? '' : ' disabled') + '>' + sl.t + '</button>';
+    }).join('');
+    var legend = bd.prices ? tx(b.legend, { min: num(bd.slot_minutes), s: euro(bd.prices.small), m: euro(bd.prices.medium), l: euro(bd.prices.large) })
+      : tx(b.legendShort, { min: 30 });
+    var slotOk = !mine && S.bkSlot && day.slots.some(function (sl) { return sl.t === S.bkSlot && sl.free; });
+    var action;
+    if (mine) {
+      action = '<div class="blue-card tight"><span class="fredoka" style="font-weight:600;font-size:18px">' +
+        esc(mine.status === 'arrived' ? b.arrived : tx(b.done, { day: dayLong(mine.date), time: mine.time })) + '</span>' +
+        '<span class="soft">' + esc(mine.can_cancel ? tx(b.pay, { min: num(bd.cancel_minutes) }) : b.payLate) + '</span>' +
+        (mine.can_cancel ? '<button class="link white" style="align-self:flex-start" data-act="cancel-book"' + (S.busy ? ' disabled' : '') + '>' + esc(b.cancel) + '</button>' : '') + '</div>';
+    } else {
+      action = '<button class="btn cta big" data-act="book"' + (slotOk && !S.busy ? '' : ' disabled') + '>' +
+        esc(slotOk ? tx(b.btn, { day: dayLong(day.date), time: S.bkSlot }) : b.choose) + '</button>';
+    }
+    return '<div class="screen">' + head + '<div class="days" role="group" aria-label="' + esc(b.daysAria) + '">' + pills + '</div>' +
+      '<div class="card"><span class="card-title">' + esc(b.slots) + '</span><div class="slots">' + slots + '</div>' +
+      '<span class="muted small">' + esc(legend) + '</span></div>' + errorNote() + action + packsLink + '</div>';
+  }
+
+  function packs() {
+    var p = S.t.packs, d = S.data, pk = d.package || { types: [] };
+    var size = d.dog.size, active = pk.active, req = pk.request;
+    var sub = size ? tx(p.sub, { dog: d.dog.name, size: p.size[size] }) : p.subNoSize;
+    var top = '';
+    if (active) {
+      var line = active.washes_total == null ? tx(p.activeUnl, { name: active.name, date: dayMonth(active.expires_at, true) })
+        : active.washes_left === 1 ? tx(p.activeLeft1, { name: active.name }) : tx(p.activeLeft, { name: active.name, n: active.washes_left });
+      top = '<div class="blue-card tight"><span class="fredoka" style="font-weight:600;font-size:18px">' + esc(line) + '</span>' +
+        '<span class="soft">' + esc(p.activeHint) + '</span></div>';
+    }
+    var cards = pk.types.map(function (t) {
+      var isReq = req && req.type === t.type;
+      var what = t.washes == null ? tx(p.unlimited, { m: t.valid_months })
+        : t.valid_months ? tx(p.washesMonths, { n: t.washes, m: t.valid_months }) : tx(p.washes, { n: t.washes });
+      var label = active ? p.has : isReq ? p.wait : p.want;
+      return '<div class="card pack' + (isReq ? ' on' : '') + '"><div class="row" style="align-items:baseline;gap:8px">' +
+        '<span class="pack-name">' + esc(t.name) + '</span><span class="pack-price">' + esc(t.price != null ? euro(t.price) : tx(p.from, { p: euro(t.price_small) })) + '</span></div>' +
+        '<span class="bold">' + esc(what) + '</span>' +
+        '<span class="muted small">' + esc(tx(p.sizes, { s: euro(t.price_small), m: euro(t.price_medium), l: euro(t.price_large) })) + '</span>' +
+        '<button class="btn ' + (active ? 'off' : isReq ? 'soft' : 'primary') + '" style="padding:4px 8px" data-act="pack" data-type="' + esc(t.type) + '"' +
+        (active || S.busy ? ' disabled' : '') + '>' + esc(label) + '</button></div>';
+    }).join('');
+    return '<div class="screen"><div><h1>' + esc(p.title) + '</h1><p class="sub">' + esc(sub) + '</p></div>' + top + errorNote() + cards +
+      '<p class="muted small">' + esc(p.note) + '</p><button class="link" style="align-self:flex-start" data-go="book">‹ ' + esc(p.back) + '</button></div>';
+  }
+
+  // ---------------------------------------------------------------- shop
+  var CATS = ['Cibo', 'Snack', 'Accessori', 'Cura'];
+  function unitPrice(p) { return S.shop.ambassador && p.ambassador_price != null ? Number(p.ambassador_price) : Number(p.price); }
+  function euro2(n) { return '€' + Number(n).toLocaleString(S.lang === 'it' ? 'it-IT' : 'en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function kindOf(p) { return [p.brand, p.format].filter(Boolean).join(' · '); }
+  function photo(p) {
+    return p.photo ? '<img class="ph" loading="lazy" alt="" src="' + esc(cfg.supabaseUrl + '/storage/v1/object/public/products/' + p.photo) + '">'
+      : '<div class="ph" aria-hidden="true">' + ICON.shop + '</div>';
+  }
+  function stepper(id, qty) {
+    var t = S.t.shop;
+    return '<div class="qty"><button class="step-btn less" data-qty="-1" data-id="' + id + '" aria-label="' + esc(t.lessAria) + '">−</button>' +
+      '<span class="count">' + qty + '</span><button class="step-btn more" data-qty="1" data-id="' + id + '" aria-label="' + esc(t.moreAria) + '">+</button></div>';
+  }
+  function openOrders() {
+    return (S.shop ? S.shop.orders : []).filter(function (o) { return o.status === 'sent' || o.status === 'ready'; });
+  }
+  function shop() {
+    var t = S.t.shop, sh = S.shop, n = cartCount();
+    var head = '<div class="row" style="gap:8px"><h1>' + esc(t.title) + '</h1><button class="btn cta" style="flex:none" data-go="basket">' +
+      esc(n ? tx(t.cartN, { n: n }) : t.cart) + '</button></div>';
+    if (!sh) return '<div class="screen">' + head + errorNote() + '<p class="loading">' + esc(S.t.loading) + '</p></div>';
+    var banner = openOrders().map(function (o) {
+      return '<button class="strip aqua" data-go="basket"><span>' + esc(tx(o.status === 'ready' ? t.orderReady : t.orderSent, { no: o.no })) +
+        '</span><span aria-hidden="true" class="chev">›</span></button>';
+    }).join('');
+    if (!sh.products.length) return '<div class="screen">' + head + banner + '<p class="card">' + esc(t.empty) + '</p></div>';
+    var cats = ['all'].concat(CATS.filter(function (c) { return sh.products.some(function (p) { return p.category === c; }); }));
+    if (cats.indexOf(S.cat) < 0) S.cat = 'all';
+    var chips = '<div class="catbar">' + cats.map(function (c) {
+      return '<button data-cat="' + c + '" aria-pressed="' + (S.cat === c) + '">' + esc(c === 'all' ? t.all : t.cats[c]) + '</button>';
+    }).join('') + '</div>';
+    var list = sh.products.filter(function (p) { return S.cat === 'all' || p.category === S.cat; });
+    var rows = list.map(function (p) {
+      var qty = S.cart[p.id] || 0, amb = p.ambassador_price != null;
+      var price = '<span class="price">' + euro2(unitPrice(p)) + '</span>';
+      if (amb && sh.ambassador) price += ' <span class="muted tiny strike">' + euro2(p.price) + '</span> <span class="tiny bold" style="color:var(--brown)">' + esc(t.ambYours) + '</span>';
+      else if (amb) price += ' <span class="muted tiny lock">' + ICON.lock + esc(tx(t.ambLocked, { p: euro2(p.ambassador_price) })) + '</span>';
+      return '<div class="card prod">' + photo(p) + '<div class="col" style="flex:1"><span class="bold">' + esc(p.name) + '</span>' +
+        (kindOf(p) ? '<span class="muted small">' + esc(kindOf(p)) + '</span>' : '') + '<span>' + price + '</span></div>' +
+        (qty ? stepper(p.id, qty) : '<button class="btn soft" style="flex:none" data-qty="1" data-id="' + p.id + '">' + esc(t.add) + '</button>') + '</div>';
+    }).join('');
+    return '<div class="screen">' + head + banner + chips + errorNote() + (rows || '<p class="card">' + esc(t.emptyCat) + '</p>') + '</div>';
+  }
+
+  function pickupChoices() {
+    var sh = S.shop, list = [];
+    if (sh.pickup_today) list.push('today');
+    if (sh.pickup_tomorrow) list.push('tomorrow');
+    list.push('next_wash');
+    return list;
+  }
+  function basket() {
+    var b = S.t.basket, sh = S.shop;
+    var head = '<div><h1>' + esc(b.title) + '</h1><p class="sub">' + esc(b.sub) + '</p></div>';
+    if (!sh) return '<div class="screen">' + head + errorNote() + '<p class="loading">' + esc(S.t.loading) + '</p></div>';
+    var items = sh.products.filter(function (p) { return S.cart[p.id] > 0; });
+    var body;
+    if (!items.length) {
+      body = (S.orderSent ? '<p class="note aqua">' + esc(b.sent) + '</p>' : '<p class="card">' + esc(b.empty) + '</p>') +
+        '<button class="btn soft mid" data-go="shop">' + esc(b.back) + '</button>';
+    } else {
+      var total = items.reduce(function (a, p) { return a + unitPrice(p) * S.cart[p.id]; }, 0);
+      var choices = pickupChoices();
+      if (choices.indexOf(S.pickup) < 0) S.pickup = choices[0];
+      body = '<div class="card list">' + items.map(function (p) {
+        return '<div class="item"><div class="col"><span class="bold">' + esc(p.name) + '</span><span class="muted small">' +
+          esc([kindOf(p), euro2(unitPrice(p))].filter(Boolean).join(' · ')) + '</span></div>' + stepper(p.id, S.cart[p.id]) + '</div>';
+      }).join('') + '</div>' +
+        '<div class="card"><span class="card-title">' + esc(b.when) + '</span><div class="seg" style="grid-template-columns:repeat(' + choices.length + ',minmax(0,1fr))">' +
+        choices.map(function (c) { return '<button data-pickup="' + c + '" aria-pressed="' + (S.pickup === c) + '">' + esc(b[c]) + '</button>'; }).join('') + '</div>' +
+        '<div class="row"><span class="bold">' + esc(b.total) + '</span><span class="pack-price">' + euro2(total) + '</span></div></div>' + errorNote() +
+        '<button class="btn cta big" data-act="send-order"' + (S.busy ? ' disabled' : '') + '>' + esc(b.send) + '</button>' +
+        '<p class="muted small">' + esc(b.note) + '</p>';
+    }
+    var orders = sh.orders.map(function (o) {
+      var chip = { sent: 'warm', ready: 'blue', collected: 'grey', cancelled: 'grey' }[o.status];
+      return '<div class="card" style="gap:6px"><div class="row"><span class="bold">' + esc(tx(b.orderNo, { no: o.no })) + '</span>' +
+        '<span class="chip ' + chip + '">' + esc(b.status[o.status]) + '</span></div>' +
+        '<span class="muted small">' + esc(o.pickup_on ? tx(b.pickOn, { date: dayLong(o.pickup_on) }) : b.pickWash) + '</span>' +
+        o.items.map(function (i) { return '<span class="small">' + i.qty + ' × ' + esc(i.name) + '</span>'; }).join('') +
+        '<div class="row"><span class="muted small">' + esc(b.total) + '</span><span class="bold">' + euro2(o.total) + '</span></div>' +
+        (o.status === 'sent' ? '<button class="link grey" style="align-self:flex-start" data-act="cancel-order" data-id="' + o.id + '"' + (S.busy ? ' disabled' : '') + '>' + esc(b.cancel) + '</button>' : '') + '</div>';
+    }).join('');
+    return '<div class="screen">' + head + body + (!items.length ? errorNote() : '') +
+      (orders ? '<h2 class="h2">' + esc(b.orders) + '</h2>' + orders : '') + '</div>';
+  }
+
+  // ---------------------------------------------------------------- food timer (on My dog)
+  function foodCard() {
+    var f = S.t.food, d = S.data, ft = d.food;
+    var foods = S.shop ? S.shop.products.filter(function (p) { return p.category === 'Cibo'; }) : [];
+    var title = '<span class="card-title">' + esc(tx(f.title, { dog: d.dog.name })) + '</span>';
+    if (!ft) {
+      var pick = S.foodPick !== undefined ? S.foodPick : (foods[0] ? foods[0].id : '');
+      var select = foods.length ? '<div class="field"><label for="f-food">' + esc(f.pick) + '</label><select id="f-food" class="input" data-model="foodPick">' +
+        foods.map(function (p) { return '<option value="' + p.id + '"' + (pick === p.id ? ' selected' : '') + '>' + esc([p.name, p.format].filter(Boolean).join(' · ')) + '</option>'; }).join('') +
+        '<option value=""' + (pick === '' ? ' selected' : '') + '>' + esc(f.pickNone) + '</option></select></div>' : '';
+      return '<div class="card">' + title + '<span class="muted small">' + esc(f.intro) + '</span>' + select +
+        '<button class="btn primary" data-act="food-open"' + (S.busy ? ' disabled' : '') + '>' + esc(f.start) + '</button></div>';
+    }
+    var p = ft.product, left = ft.days_left, open = ft.days_open;
+    var name = !p ? f.other : p.bag_kg ? tx(f.prod, { name: p.name, kg: num(p.bag_kg) }) : p.name;
+    var weeksAgo = Math.round(open / 7);
+    var ago = open === 1 ? f.agoDay : open < 7 ? tx(f.agoDays, { n: open }) : weeksAgo === 1 ? f.agoWeek : tx(f.agoWeeks, { n: weeksAgo });
+    var sub = open <= 0 ? f.subNew : left <= 0 ? f.over : (left === 1 ? tx(f.sub1, { ago: ago }) : tx(f.sub, { ago: ago, d: left })) + (left <= 7 ? ' ' + f.soon : '');
+    var frac = Math.max(0, Math.min(1, left / Math.max(1, ft.days_total)));
+    var w = Number(ft.weeks);
+    var inShop = p && foods.some(function (x) { return x.id === p.id; });
+    var inCart = inShop && S.cart[p.id] > 0;
+    return '<div class="card" style="gap:6px">' + title + '<span class="muted small">' + esc(name) + '</span>' +
+      '<div class="row"><span class="bold">' + esc(f.lasts) + '</span><div class="qty" style="gap:8px">' +
+      '<button class="step-btn less" data-weeks="' + Math.max(1, Math.ceil(w) - 1) + '" aria-label="' + esc(S.t.shop.lessAria) + '"' + (w <= 1 ? ' disabled' : '') + '>−</button>' +
+      '<span class="heavy" style="min-width:92px;text-align:center">' + esc(w === 1 ? f.week : tx(f.weeks, { n: num(w) })) + '</span>' +
+      '<button class="step-btn more" data-weeks="' + Math.min(30, Math.floor(w) + 1) + '" aria-label="' + esc(S.t.shop.moreAria) + '"' + (w >= 30 ? ' disabled' : '') + '>+</button></div></div>' +
+      '<span class="bar"><span style="width:' + Math.round(frac * 100) + '%"></span></span>' +
+      '<span class="muted small">' + esc(sub) + '</span>' +
+      '<span class="muted tiny">' + esc(tx(f.openedOn, { date: dayMonth(ft.opened_on + 'T12:00:00', true) }) + ' · ' + tx(f.ends, { date: dayMonth(ft.ends_on + 'T12:00:00', true) })) + '</span>' +
+      '<div class="grid2 tight">' + (inShop ? '<button class="btn primary small" data-act="food-reserve">' + esc(inCart ? f.reserved : f.reserve) + '</button>' : '') +
+      '<button class="btn soft small" data-act="food-open"' + (S.busy ? ' disabled' : '') + '>' + esc(f.start) + '</button></div>' +
+      '<button class="link grey small" style="align-self:flex-start" data-act="food-stop">' + esc(f.stop) + '</button></div>';
+  }
+
+  // ------------------------------------------------------------------ club: levels, challenge, offers, friends, messages
+  function loc() { return S.lang === 'it' ? 'it-IT' : 'en-GB'; }
+  function levelName(l) { return S.t.levels[l] || l; }
+  function asDate(iso) { return /^\d{4}-\d{2}-\d{2}$/.test(iso) ? new Date(iso + 'T12:00:00') : new Date(iso); }
+  function dateLong(iso) { return asDate(iso).toLocaleDateString(loc(), { day: 'numeric', month: 'long', year: 'numeric' }); }
+  function dateShort(iso) { return asDate(iso).toLocaleDateString(loc(), { day: 'numeric', month: 'long' }); }
+  function li(x) { return '<li>' + esc(x) + '</li>'; }
+  function waiting() { return S.error ? errorNote() : '<p class="loading">' + esc(S.t.loading) + '</p>'; }
+  function backBar(to, title, sub) {
+    return '<div><button class="link grey small back" data-go="' + to + '">‹ ' + esc(S.t.back) + '</button>' +
+      '<h1 style="line-height:1.2">' + esc(title) + '</h1>' + (sub ? '<p class="sub">' + esc(sub) + '</p>' : '') + '</div>';
+  }
+  function bellBtn() {
+    if (!S.data) return '';
+    var n = Number(S.data.unread) || 0;
+    return '<button class="top-btn bell" data-go="notes" aria-label="' + esc(S.t.bell + (n ? ' (' + n + ')' : '')) + '">' + ICON.bell +
+      (n ? '<span class="badge">' + (n > 9 ? '9+' : n) + '</span>' : '') + '</button>';
+  }
+  function challengeRule(w, p) {
+    var h = S.t.home, parts = [];
+    if (w > 0) parts.push(w === 1 ? h.chWash1 : tx(h.chWashN, { n: w }));
+    if (p > 0) parts.push(p === 1 ? h.chBuy1 : tx(h.chBuyN, { n: p }));
+    return parts.join(' + ');
+  }
+  function halfNote() {
+    var w = S.data.friends && S.data.friends.welcome;
+    return w ? '<p class="note aqua small">' + esc(tx(S.t.home.welcomeHalf, { dog: S.data.dog.name, pct: num(w.discount_pct) })) + '</p>' : '';
+  }
+  function levelCard() {
+    var h = S.t.home, lv = S.data.level;
+    var line = lv.next ? tx(h.levelPct, { pct: lv.pct, next: levelName(lv.next) }) : h.levelTop;
+    return '<button class="card tap" style="grid-column:span 3" data-go="levels"><span class="muted small" style="font-weight:600">' + esc(h.level) + '</span>' +
+      '<span class="level-name">' + esc(levelName(lv.level)) + '</span>' +
+      '<span class="bar"><span style="width:' + (lv.next ? lv.pct : 100) + '%"></span></span>' +
+      '<span class="muted small">' + esc(line) + (lv.next && lv.pct >= 75 ? ' · <b>' + esc(h.levelNudge) + '</b>' : '') + '</span></button>';
+  }
+  function challengeCard() {
+    var c = S.data.challenge, h = S.t.home, lv = S.data.level;
+    if (!c) return '';
+    var month = asDate(c.month).toLocaleDateString(loc(), { month: 'long' });
+    var title = tx(h.chTitle, { month: month, rule: challengeRule(Number(c.need_washes), Number(c.need_purchases)) });
+    var sub = c.done ? tx(h.chDone, { pct: num(c.reward_pct) })
+      : tx(lv.next ? h.chProgress : h.chProgressTop, { done: c.steps_done, steps: c.steps, pct: num(c.reward_pct), next: lv.next ? levelName(lv.next) : '' });
+    var dots = '';
+    for (var i = 0; i < c.steps; i++) dots += '<span class="dot' + (i < c.steps_done ? ' on' : '') + '"></span>';
+    return '<div class="card challenge"><div class="col" style="gap:2px;min-width:0"><span class="bold">' + esc(title) + '</span>' +
+      '<span class="muted small">' + esc(sub) + '</span></div>' +
+      '<div class="steps-dots" role="img" aria-label="' + esc(tx(h.chAria, { done: c.steps_done, steps: c.steps })) + '">' + dots + '</div></div>';
+  }
+  function offerCard() {
+    var h = S.t.home, o = (S.offers || []).filter(function (x) { return !x.locked; })[0];
+    if (!o) return '';
+    return '<button class="card tap" data-go="offers"><span class="chip ' + (o.kind === 'news' ? 'aqua' : 'orange') + '" style="align-self:flex-start">' +
+      esc(o.kind === 'news' ? h.offerNews : h.offerMembers) + '</span><span class="bold">' + esc(o.title) + '</span>' +
+      (o.body ? '<span class="muted small">' + esc(o.body) + '</span>' : '') +
+      '<span class="small" style="color:var(--blue);font-weight:700">' + esc(h.offersAll) + ' ›</span></button>';
+  }
+
+  function levels() {
+    var d = S.data, t = S.t.lv, lv = d.level, r = S.info ? S.info.rules : null;
+    function rate(k) {
+      var v = r ? Number(r['points_per_euro_' + k]) : k === lv.level ? Number(lv.rate) : k === lv.next ? Number(lv.next_rate) : null;
+      return v == null ? null : v === 1 ? t.rate1 : tx(t.rate, { r: num(v) });
+    }
+    var tiers = ['friend', 'club', 'ambassador'].map(function (k) {
+      var mine = k === lv.level, next = k === lv.next;
+      var perks = [rate(k)].concat(t[k].map(function (p) { return tx(p, { n: d.paws.needed, p: r ? num(r.head_start_pct) : 10 }); })).filter(Boolean);
+      var tag = mine ? (lv.ends_on ? tx(t.yoursUntil, { date: dateLong(lv.ends_on) }) : t.yours) : next ? tx(t.next, { pct: lv.pct }) : k === 'friend' ? t.start : '';
+      return '<div class="card tier' + (mine ? ' mine' : '') + '"><span class="level-name">' + esc(levelName(k)) + '</span>' +
+        (tag ? '<span class="small" style="font-weight:800;color:' + (mine ? 'var(--blue)' : next ? 'var(--brown)' : 'var(--muted)') + '">' + esc(tag) + '</span>' : '') +
+        (next ? '<span class="bar"><span style="width:' + lv.pct + '%"></span></span>' : '') +
+        '<ul class="plain">' + perks.map(li).join('') + '</ul>' +
+        (mine && lv.keep_pct != null && lv.ending_soon ? '<span class="muted small">' + esc(tx(t.keep, { pct: lv.keep_pct })) + '</span>' : '') + '</div>';
+    }).join('');
+    var ms = d.friends.milestones;
+    return '<div class="screen">' + backBar('home', t.title, tx(t.sub, { m: r ? num(r.level_valid_months) : 12, k: r ? num(r.level_notice_months) : 2 })) + tiers +
+      '<p class="note aqua small">' + esc(tx(t.short, { c: num(ms[1].friends), a: num(ms[2].friends) })) + '</p>' +
+      '<button class="link" data-go="terms">' + esc(t.terms) + '</button></div>';
+  }
+
+  function offers() {
+    var t = S.t.offers, list = S.offers, back = backBar('home', t.title);
+    if (!list) return '<div class="screen">' + back + waiting() + '</div>';
+    var f = S.ofFilter;
+    var bar = '<div class="catbar">' + [['all', t.all], ['offer', t.members], ['news', t.news]].map(function (x) {
+      return '<button data-offer-filter="' + x[0] + '" aria-pressed="' + (f === x[0]) + '">' + esc(x[1]) + '</button>';
+    }).join('') + '</div>';
+    var amb = S.data.level.level === 'ambassador';
+    var shown = list.filter(function (o) { return f === 'all' || o.kind === f; });
+    var body = shown.length ? shown.map(function (o) {
+      var p = o.product, prod = '';
+      if (p) {
+        prod = '<div class="row" style="gap:10px;justify-content:flex-start">' + photo(p) + '<div class="col" style="gap:2px;min-width:0">' +
+          '<span class="bold small">' + esc([p.name, p.format].filter(Boolean).join(' · ')) + '</span><span class="price">' + euro2(p.price) + '</span>' +
+          (p.ambassador_price != null ? '<span class="small" style="white-space:normal">' + (amb ? '' : '<span class="lock">' + ICON.lock + '</span>') +
+            esc(tx(amb ? t.ambYours : t.ambLocked, { p: euro2(p.ambassador_price) })) + '</span>' : '') + '</div></div>';
+      }
+      return '<div class="card' + (o.locked ? ' locked' : '') + '"><div class="row"><span class="chip ' + (o.kind === 'news' ? 'aqua' : 'orange') + '">' +
+        esc(o.kind === 'news' ? t.kindNews : t.kindOffer) + '</span>' +
+        (o.ends_on ? '<span class="muted tiny">' + esc(tx(t.until, { date: dateShort(o.ends_on) })) + '</span>' : '') + '</div>' +
+        '<span class="bold">' + esc(o.title) + '</span>' + (o.body ? '<span class="muted small">' + esc(o.body) + '</span>' : '') + prod +
+        (o.locked ? '<span class="small bold"><span class="lock">' + ICON.lock + '</span>' + esc(tx(t.lockedFor, { level: levelName(o.audience) })) + '</span>'
+          : o.audience !== 'all' ? '<span class="muted tiny">' + esc(tx(t.forLevel, { level: levelName(o.audience) })) + '</span>' : '') + '</div>';
+    }).join('') : '<p class="card">' + esc(t.empty) + '</p>';
+    return '<div class="screen">' + back + bar + errorNote() + body + '<button class="btn soft" data-go="shop">' + esc(t.toShop) + '</button></div>';
+  }
+
+  function friends() {
+    var t = S.t.friends, fr = S.data.friends, pct = Number(fr.discount_pct);
+    var months = S.info ? num(S.info.rules.level_valid_months) : 12;
+    function reward(m) { return tx(t.rw[m.key], { m: months }); }
+    var next = fr.milestones.filter(function (m) { return !m.done && Number(m.friends) > fr.active; })[0];
+    var miles = fr.milestones.map(function (m) {
+      var on = m.done || fr.active >= Number(m.friends);
+      return '<div class="mile' + (on ? ' on' : '') + '"><span class="heavy">' + esc(tx(t.mFriends, { n: num(m.friends) })) + '</span>' +
+        '<span class="tiny">' + esc(reward(m)) + '</span></div>';
+    }).join('');
+    var list = fr.list.length ? '<div class="card list">' + fr.list.map(function (x) {
+      return '<div class="item short"><span class="col"><span class="bold">' + esc(x.name + (x.dog ? ' · ' + x.dog : '')) + '</span>' +
+        '<span class="muted tiny">' + esc(x.first_wash_at ? t.done : t.waiting) + '</span></span>' +
+        (x.first_wash_at ? '<span class="chip aqua" aria-hidden="true">+1</span>' : '') + '</div>';
+    }).join('') + '</div>' : '<p class="card muted">' + esc(t.none) + '</p>';
+    var wa = 'https://wa.me/?text=' + encodeURIComponent(tx(t.waText, { code: fr.code, url: location.origin + '/?amico=' + encodeURIComponent(fr.code) }));
+    var perks = [pct === 50 ? t.b1half : tx(t.b1, { pct: num(pct) }), t.b2, tx(t.b3, { e: num(fr.points_euro), m: num(fr.reward_months) })];
+    return '<div class="screen">' + backBar('dog', t.title, t.sub) +
+      '<div class="card"><ul class="plain" style="margin-top:0">' + perks.map(li).join('') + '</ul></div>' +
+      '<div class="card"><span class="muted small" style="font-weight:600">' + esc(t.codeLabel) + '</span>' +
+      '<div class="row"><span class="friend-code">' + esc(fr.code) + '</span>' +
+      '<button class="btn soft small fixed" data-act="copy-code">' + esc(S.copied ? t.copied : t.copy) + '</button></div>' +
+      '<a class="btn primary" href="' + esc(wa) + '" target="_blank" rel="noopener">' + esc(t.share) + '</a></div>' +
+      '<div class="card"><div class="col" style="gap:2px"><span class="bold">' + esc(tx(t.active, { n: fr.active })) + '</span>' +
+      '<span class="muted small">' + esc(next ? tx(t.next, { k: Number(next.friends) - fr.active, reward: reward(next) }) : t.allDone) + '</span></div>' +
+      '<div class="miles">' + miles + '</div></div>' +
+      '<span class="h2">' + esc(t.listTitle) + '</span>' + list + '<p class="muted small">' + esc(t.hint) + '</p></div>';
+  }
+
+  var EMAIL_MESSAGES = false;   // messages by email need the shop's email sender: the choice shows once it exists
+  var NOTE_GO = { order_ready: 'basket', level_up: 'levels', level_ended: 'levels', level_ending: 'levels', friend_first_wash: 'friends',
+    paws_expiring: 'card', points_expiring: 'card', free_wash_expiring: 'card', package_expiring: 'packs', food_low: 'dog',
+    wash_reminder: 'book', offer: 'offers', challenge: 'home', challenge_done: 'levels', birthday: 'dog' };
+  function noteText(n) {
+    var tp = S.t.notes.types[n.type];
+    if (!tp) return null;
+    var v = Object.assign({}, n.data || {});
+    if (v.level) v.levelName = levelName(v.level);
+    v.ends = v.ends_on ? dateLong(v.ends_on) : '';
+    v.date = v.at ? dateShort(v.at) : '';
+    if (n.type === 'challenge') v.rule = challengeRule(Number(v.washes), Number(v.purchases));
+    if (n.type === 'food_low' && !v.product) v.product = S.t.food.other;
+    if (v.reward_pct != null) v.reward_pct = num(v.reward_pct);
+    if (v.points != null) v.points = num(v.points);
+    return [tx(tp[0], v), tx(tp[1], v)];
+  }
+  function notes() {
+    var t = S.t.notes, list = S.notes, body;
+    if (!list) body = waiting();
+    else {
+      var rows = list.map(function (n) {
+        var x = noteText(n);
+        if (!x) return '';
+        return '<button class="item note-item' + (n.unread ? ' unread' : '') + '" data-go="' + (NOTE_GO[n.type] || 'home') + '"><span class="col" style="gap:1px">' +
+          '<span class="bold">' + esc(x[0]) + '</span><span class="muted small">' + esc(x[1]) + '</span>' +
+          '<span class="muted tiny">' + esc(dayMonth(n.at)) + '</span></span><span class="chev" aria-hidden="true">›</span></button>';
+      }).join('');
+      body = rows ? '<div class="card list">' + rows + '</div>' : '<p class="card">' + esc(t.empty) + '</p>';
+    }
+    return '<div class="screen"><div class="row" style="gap:8px"><h1>' + esc(t.title) + '</h1>' +
+      '<button class="link" data-go="settings">' + esc(t.settings) + '</button></div>' + body + '</div>';
+  }
+
+  function toggle(key, on, title, sub) {
+    return '<div class="item"><div class="col"><span class="bold">' + esc(title) + '</span>' + (sub ? '<span class="muted small">' + esc(sub) + '</span>' : '') + '</div>' +
+      '<button class="switch" role="switch" aria-checked="' + (on ? 'true' : 'false') + '" aria-label="' + esc(title) + '" data-pref="' + key +
+      '" data-on="' + (on ? '0' : '1') + '"' + (S.busy ? ' disabled' : '') + '><span></span></button></div>';
+  }
+  function settings() {
+    var t = S.t.settings, p = S.prefs, back = backBar('dog', t.title, t.sub);
+    if (!p) return '<div class="screen">' + back + waiting() + '</div>';
+    var days = S.info ? num(S.info.rules.expiry_notice_days) : 30;
+    var rows = ['wash', 'food', 'offers', 'expiry', 'challenge'].map(function (k) {
+      return toggle(k, p[k], t.r[k][0], tx(t.r[k][1], { dog: S.data.dog.name, d: days }));
+    }).join('');
+    return '<div class="screen">' + back + '<div class="card list">' + rows + '</div>' +
+      (!EMAIL_MESSAGES ? '<p class="muted small">' + esc(t.hintApp) + '</p>' : '<div class="card"><span class="bold">' + esc(t.chLabel) + '</span>' +
+      '<div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">' +
+      '<button data-pref="channel" data-on="app" aria-pressed="' + (p.channel === 'app') + '">' + esc(t.chApp) + '</button>' +
+      '<button data-pref="channel" data-on="email" aria-pressed="' + (p.channel === 'email') + '">' + esc(t.chMail) + '</button></div>' +
+      '<span class="muted small">' + esc(p.channel === 'email' ? tx(t.hintMail, { email: p.email || '' }) : t.hintApp) + '</span></div>') +
+      errorNote() + '<p class="note aqua small">' + esc(t.promise) + '</p>' +
+      '<button class="btn soft" data-go="info">' + esc(S.t.dog.links.info) + '</button></div>';
+  }
+
+  // ------------------------------------------------------------------ club: dog profile and album
+  function rhythmCard() {
+    var d = S.data, td = S.t.dog, f = S.t.food, n = Number(d.dog.rhythm_weeks) || 0, sub, btn = '';
+    if (!n) {
+      sub = tx(td.rhNone, { dog: d.dog.name });
+      btn = '<button class="btn soft small" data-act="dog-edit">' + esc(td.edit) + '</button>';
+    } else if (!d.last_wash_at) sub = td.rhNoWash;
+    else {
+      var due = new Date(new Date(d.last_wash_at).getTime() + n * 7 * 86400000);
+      if (due <= new Date()) {
+        var days = Math.max(1, daysBetween(d.last_wash_at, new Date())), weeks = Math.round(days / 7);
+        sub = tx(td.rhDue, { when: days === 1 ? f.agoDay : days < 7 ? tx(f.agoDays, { n: days }) : weeks === 1 ? f.agoWeek : tx(f.agoWeeks, { n: weeks }) });
+        btn = '<button class="btn primary small" data-go="book">' + esc(td.rhBook) + '</button>';
+      } else sub = tx(td.rhOk, { date: dayMonth(due, true) });
+    }
+    return '<div class="card" style="gap:6px"><div class="row"><span class="card-title">' + esc(td.rhTitle) + '</span>' +
+      (n ? '<span class="chip blue">' + esc(n === 1 ? td.rhEvery1 : tx(td.rhEvery, { n: n })) + '</span>' : '') + '</div>' +
+      '<span class="muted small">' + esc(sub) + '</span>' + btn + '</div>';
+  }
+  function albumCard() {
+    var d = S.data, td = S.t.dog, ph = S.photos ? S.photos.photos : null;
+    var sub = !ph || !ph.length ? td.albumSub0 : ph.length === 1 ? td.albumSub1 : tx(td.albumSubN, { n: ph.length });
+    var thumbs = (ph || []).slice(0, 4).map(function (p) {
+      return S.photoUrls[p.path] ? '<img class="ph" alt="" src="' + esc(S.photoUrls[p.path]) + '">' : '';
+    }).join('');
+    return '<button class="card tap" data-go="album"><span class="row"><span class="card-title">' + esc(tx(td.album, { dog: d.dog.name })) + '</span>' +
+      '<span class="chev" aria-hidden="true">›</span></span><span class="muted small">' + esc(sub) + '</span>' +
+      (thumbs ? '<span class="thumbs">' + thumbs + '</span>' : '') + '</button>';
+  }
+  function dogEdit() {
+    var td = S.t.dog, e = S.dogEdit, d = S.data;
+    var now = new Date(), today = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+    var coats = ['', 'short', 'medium', 'long', 'curly'].map(function (c) {
+      return '<option value="' + c + '"' + (e.coat === c ? ' selected' : '') + '>' + esc(c ? td.coat[c] : td.coatNone) + '</option>';
+    }).join('');
+    var rh = '<option value=""' + (e.rhythm === '' ? ' selected' : '') + '>' + esc(td.rhythmOff) + '</option>';
+    for (var n = 1; n <= 12; n++) rh += '<option value="' + n + '"' + (e.rhythm === String(n) ? ' selected' : '') + '>' + esc(n === 1 ? td.week1 : tx(td.weeks, { n: n })) + '</option>';
+    return '<div class="screen"><div><h1 style="line-height:1.2">' + esc(tx(td.editTitle, { dog: d.dog.name })) + '</h1></div>' +
+      '<div class="field"><label for="d-breed">' + esc(td.breed) + '</label><input id="d-breed" type="text" maxlength="40" data-dog="breed" value="' + esc(e.breed) + '"></div>' +
+      '<div class="grid2"><div class="field"><label for="d-coat">' + esc(td.coatLabel) + '</label><select id="d-coat" class="input" data-dog="coat">' + coats + '</select></div>' +
+      '<div class="field"><label for="d-bday">' + esc(td.birthday) + '</label><input id="d-bday" type="date" max="' + today + '" data-dog="birthday" value="' + esc(e.birthday) + '"></div></div>' +
+      '<div class="field"><label for="d-rh">' + esc(td.rhythm) + '</label><select id="d-rh" class="input" data-dog="rhythm">' + rh + '</select></div>' +
+      '<p class="muted small">' + esc(td.sizeNote) + '</p>' + errorNote() +
+      '<div class="grid2 tight"><button class="btn primary" data-act="dog-save"' + (S.busy ? ' disabled' : '') + '>' + esc(td.save) + '</button>' +
+      '<button class="btn outline" data-act="dog-cancel">' + esc(td.cancel) + '</button></div></div>';
+  }
+  function album() {
+    var t = S.t.album, d = S.data, ph = S.photos, back = backBar('dog', tx(S.t.dog.album, { dog: d.dog.name }), t.intro);
+    if (!ph) return '<div class="screen">' + back + waiting() + '</div>';
+    var add = ph.photos.length >= Number(ph.max) ? '<p class="note orange small">' + esc(S.t.err.ALBUM_FULL) + '</p>'
+      : '<div class="card"><div class="field"><label for="a-cap">' + esc(t.caption) + '</label><input id="a-cap" type="text" maxlength="60" data-model="photoCaption" value="' +
+        esc(S.photoCaption || '') + '"></div><label class="btn primary filebtn' + (S.busy ? ' off' : '') + '">' + esc(S.busy ? t.uploading : t.add) +
+        '<input type="file" id="a-file" accept="image/*" hidden' + (S.busy ? ' disabled' : '') + '></label></div>';
+    var grid = ph.photos.length ? '<div class="album">' + ph.photos.map(function (p) {
+      var url = S.photoUrls[p.path], day = dateShort(p.taken_on);
+      return '<figure>' + (url ? '<img src="' + esc(url) + '" alt="' + esc(p.caption || tx(t.photoOf, { date: day })) + '" loading="lazy">' : '<div class="ph"></div>') +
+        '<figcaption><span class="small bold">' + esc(p.caption || day) + '</span>' + (p.caption ? '<span class="muted tiny">' + esc(day) + '</span>' : '') +
+        '<button class="link grey tiny" data-act="photo-remove" data-id="' + p.id + '"' + (S.busy ? ' disabled' : '') + '>' + esc(t.remove) + '</button></figcaption></figure>';
+    }).join('') + '</div>' : '<p class="card muted">' + esc(t.empty) + '</p>';
+    return '<div class="screen">' + back + errorNote() + add + grid + '</div>';
+  }
+
+  // ------------------------------------------------------------------ club: info, terms, privacy
+  function info() {
+    var t = S.t.info, i = S.info, back = backBar(S.data ? 'dog' : 'welcome', t.title);
+    if (!i) return '<div class="screen">' + back + waiting() + '</div>';
+    var hours = t.days.map(function (name, k) {
+      var hs = i.hours.filter(function (h) { return h.weekday === k + 1; }).map(function (h) { return h.opens + '–' + h.closes; });
+      return '<div class="item short"><span class="bold">' + esc(name) + '</span><span class="small' + (hs.length ? '' : ' muted') + '" style="text-align:right">' +
+        esc(hs.length ? hs.join(' ' + t.and + ' ') : t.closed) + '</span></div>';
+    }).join('');
+    var c = i.info || {}, btns = '';
+    if (c.maps_url) btns += '<a class="btn soft small" href="' + esc(c.maps_url) + '" target="_blank" rel="noopener">' + esc(t.map) + '</a>';
+    if (c.phone) btns += '<a class="btn soft small" href="tel:' + esc(c.phone.replace(/[^\d+]/g, '')) + '">' + esc(t.call + ' ' + c.phone) + '</a>';
+    if (c.email) btns += '<a class="btn soft small" href="mailto:' + esc(c.email) + '">' + esc(t.write + ' · ' + c.email) + '</a>';
+    var contacts = c.address || btns ? '<div class="card"><span class="card-title">' + esc(t.contacts) + '</span>' +
+      (c.address ? '<span>' + esc(c.address) + '</span>' : '') + '<div class="col" style="gap:8px">' + btns + '</div></div>' : '';
+    var steps = t.steps.map(function (x, n) { return '<div class="step"><span class="n">' + (n + 1) + '</span><span class="tx">' + esc(x) + '</span></div>'; }).join('');
+    return '<div class="screen">' + back + '<span class="h2">' + esc(t.hours) + '</span><div class="card list">' + hours + '</div>' + contacts +
+      '<span class="h2">' + esc(t.how) + '</span><div class="card steps">' + steps + '</div></div>';
+  }
+  function terms() {
+    var t = S.t.terms, i = S.info, back = backBar(S.data ? 'dog' : 'welcome', t.title, t.sub);
+    if (!i) return '<div class="screen">' + back + waiting() + '</div>';
+    var r = i.rules;
+    function n(k) { return num(r[k]); }
+    function e(k) { return euro(r[k]); }
+    var packs = i.packages.map(function (p) { return p.washes ? tx(t.packN, { name: p.name, n: p.washes }) : tx(t.packU, { name: p.name, m: p.valid_months }); }).join('. ');
+    var v = { paws: n('paws_for_free_wash'), fw: n('free_wash_valid_months'), pawm: n('paw_expiry_months'),
+      rf: n('points_per_euro_friend'), rc: n('points_per_euro_club'), ra: n('points_per_euro_ambassador'),
+      vp: n('voucher_points'), va: e('voucher_amount'), vm: e('voucher_min_spend'), ptm: n('point_expiry_months'),
+      fd: n('friend_first_wash_discount_pct'), frm: n('friend_reward_months'), fe: n('friend_points_euro'),
+      f1: n('friends_for_free_wash'), f2: n('friends_for_club'), f3: n('friends_for_ambassador'),
+      cp: n('challenge_reward_pct'), packs: packs, gap: n('promo_gap_days'), nd: n('expiry_notice_days') };
+    var lv = [['friend', t.l1], ['club', tx(t.l2, { a: e('level_club_threshold'), m: n('level_window_months') })],
+      ['ambassador', tx(t.l2, { a: e('level_ambassador_threshold'), m: n('level_window_months') })]].map(function (x) {
+      return '<div class="item short"><span class="bold">' + esc(levelName(x[0])) + '</span><span class="muted small" style="text-align:right">' + esc(x[1]) + '</span></div>';
+    }).join('');
+    var sections = t.sections.map(function (x) {
+      return '<div class="card"><span class="card-title">' + esc(x[0]) + '</span><span class="muted small">' + esc(tx(x[1], v)) + '</span></div>';
+    }).join('');
+    return '<div class="screen">' + back + '<span class="h2">' + esc(t.levels) + '</span><div class="card list">' + lv + '</div>' +
+      '<p class="muted small">' + esc(tx(t.lNote, { v: n('level_valid_months'), p: n('head_start_pct') })) + '</p>' + sections +
+      (i.updated_on ? '<p class="muted tiny">' + esc(tx(t.updated, { date: dateLong(i.updated_on) })) + '</p>' : '') + '</div>';
+  }
+  function privacy() {
+    var t = S.t.privacy, p = S.prefs, back = backBar('dog', t.title, t.sub);
+    if (!p) return '<div class="screen">' + back + waiting() + '</div>';
+    return '<div class="screen">' + back + '<div class="card list"><div class="item"><div class="col"><span class="bold">' + esc(t.notice) + '</span>' +
+      '<span class="muted small">' + esc(tx(t.accepted, { date: dateLong(p.privacy_at) })) + '</span></div><span class="chip grey">' + esc(t.req) + '</span></div>' +
+      toggle('marketing', p.marketing, t.pv1, t.pv1s) + toggle('profiling', p.profiling, t.pv2, tx(t.pv2s, { dog: S.data.dog.name })) + '</div>' + errorNote() +
+      (S.exported ? '<p class="note aqua small">' + esc(t.exportOk) + '</p>' : '') +
+      '<button class="btn soft" data-act="export"' + (S.busy ? ' disabled' : '') + '>' + esc(t.export) + '</button>' +
+      (S.delAsk ? '<div class="card"><span class="bold">' + esc(t.ask) + '</span><div class="grid2 tight">' +
+        '<button class="btn warm" data-act="delete-yes"' + (S.busy ? ' disabled' : '') + '>' + esc(t.yes) + '</button>' +
+        '<button class="btn outline" data-act="delete-no">' + esc(t.no) + '</button></div></div>'
+        : '<button class="link grey" data-act="delete-ask">' + esc(t.delete) + '</button>') +
+      '<p class="muted small">' + esc(tx(t.owner, { email: p.owner_email || '' })) + '</p></div>';
   }
 
   function soon(title) {
@@ -306,10 +846,12 @@
 
   var SCREENS = {
     welcome: welcome, login: login, code: code, install: install, home: home, card: card, history: history, dog: dog,
-    book: function () { return soon(S.t.soon.bookTitle); },
-    shop: function () { return soon(S.t.soon.shopTitle); }
+    book: book, packs: packs, shop: shop, basket: basket, levels: levels, offers: offers, friends: friends, notes: notes,
+    settings: settings, album: album, info: info, terms: terms, privacy: privacy
   };
-  var WITH_TABS = ['home', 'card', 'history', 'dog', 'book', 'shop'];
+  var WITH_TABS = ['home', 'card', 'history', 'dog', 'book', 'packs', 'shop', 'basket', 'levels', 'offers', 'friends', 'notes',
+    'settings', 'album', 'info', 'terms', 'privacy'];
+  var PUBLIC = ['terms', 'info'];   // readable before signing up
 
   function render() {
     if (!S.t) return;
@@ -317,23 +859,110 @@
       root.innerHTML = header() + '<div class="page"><p class="loading">' + esc(S.t.loading) + '</p></div>';
       return;
     }
-    var withTabs = WITH_TABS.indexOf(S.screen) >= 0 || (S.screen === 'install' && S.data && S.fromDog);
+    var withTabs = (WITH_TABS.indexOf(S.screen) >= 0 && !!S.data) || (S.screen === 'install' && S.data && S.fromDog);
     root.innerHTML = header() + '<div class="page' + (withTabs ? ' with-tabs' : '') + '">' + SCREENS[S.screen]() + '</div>' + (withTabs ? tabs() : '');
   }
 
   function go(screen) {
-    if (WITH_TABS.indexOf(screen) >= 0 && !S.data) screen = S.session ? 'welcome' : 'welcome';
+    if (WITH_TABS.indexOf(screen) >= 0 && !S.data && PUBLIC.indexOf(screen) < 0) screen = 'welcome';
+    if (screen !== 'dog') S.dogEdit = null;
+    if (screen !== 'welcome' && PUBLIC.indexOf(screen) < 0) S.notice = '';
+    S.delAsk = false; S.exported = false; S.copied = false;
     S.fromDog = screen === 'install' && S.screen === 'dog';
     S.screen = screen;
     S.error = '';
     S.busy = false;
     render();
     window.scrollTo(0, 0);
+    if (screen === 'book') loadBook();
+    if (screen === 'home' || screen === 'offers') loadOffers(screen === 'home');
+    if (screen === 'notes') loadNotes();
+    if (screen === 'settings' || screen === 'privacy') loadPrefs();
+    if (['levels', 'terms', 'info', 'friends', 'settings'].indexOf(screen) >= 0) loadInfo();
+    if (screen === 'friends') refresh().then(function () { if (S.screen === 'friends' && !S.busy) render(); }).catch(function () {});
+    if (screen === 'album' || screen === 'dog') loadPhotos();
+    if (screen === 'shop' || screen === 'basket' || screen === 'dog') loadShop();
+    if (screen !== 'basket') S.orderSent = false;
+    if (screen === 'home' || screen === 'card') setTimeout(live, 0);
+    if (screen === 'packs') refresh().then(function () { if (S.screen === 'packs') render(); }).catch(function () {});
     if (screen === 'history') {
       S.history = null;
       rpc('club_history').then(function (h) { S.history = h || []; if (S.screen === 'history') render(); })
         .catch(function (e) { S.error = errText(e); S.history = []; render(); });
     }
+  }
+
+  function loadShop(quiet) {
+    return rpc('club_shop').then(function (sh) {
+      var before = JSON.stringify(S.shop);
+      S.shop = sh;
+      // Products no longer on sale leave the basket.
+      Object.keys(S.cart).forEach(function (id) { if (!sh.products.some(function (p) { return p.id === id; })) delete S.cart[id]; });
+      saveCart();
+      if (['shop', 'basket', 'dog'].indexOf(S.screen) >= 0 && !S.busy && (!quiet || before !== JSON.stringify(sh))) render();
+    }).catch(function (e) { if (!quiet && (S.screen === 'shop' || S.screen === 'basket')) { S.error = errText(e); render(); } });
+  }
+  function loadOffers(quiet) {
+    return rpc('club_offers').then(function (o) {
+      var before = JSON.stringify(S.offers);
+      S.offers = o || [];
+      if ((S.screen === 'offers' || S.screen === 'home') && !S.busy && before !== JSON.stringify(S.offers)) render();
+    }).catch(function (e) { if (!quiet && S.screen === 'offers') { S.error = errText(e); render(); } });
+  }
+  function loadInfo() {
+    if (S.info) return Promise.resolve();
+    return rpc('club_info').then(function (i) {
+      S.info = i;
+      if (['levels', 'terms', 'info', 'friends', 'settings'].indexOf(S.screen) >= 0 && !S.busy) render();
+    }).catch(function (e) { if (S.screen === 'terms' || S.screen === 'info') { S.error = errText(e); render(); } });
+  }
+  function loadPrefs() {
+    return rpc('club_settings').then(function (p) {
+      S.prefs = p;
+      if ((S.screen === 'settings' || S.screen === 'privacy') && !S.busy) render();
+    }).catch(function (e) { if (S.screen === 'settings' || S.screen === 'privacy') { S.error = errText(e); render(); } });
+  }
+  // Opening the list marks the messages as read: the bell loses its number.
+  function loadNotes() {
+    return rpc('club_notifications').then(function (n) {
+      S.notes = n || [];
+      if (S.screen === 'notes') render();
+      if (S.data && Number(S.data.unread) > 0) {
+        return rpc('club_notifications_read').then(function (d) { S.data = d; if (S.screen === 'notes') render(); });
+      }
+    }).catch(function (e) { if (S.screen === 'notes') { S.notes = S.notes || []; S.error = errText(e); render(); } });
+  }
+  // Album photos are private: the app asks for a link that works for one hour.
+  async function signPhotos() {
+    if (Date.now() - S.photoUrlsAt > 50 * 60000) { S.photoUrls = {}; S.photoUrlsAt = Date.now(); }
+    var need = S.photos.photos.map(function (p) { return p.path; }).filter(function (p) { return !S.photoUrls[p]; });
+    if (!need.length) return;
+    var r = await sb.storage.from('album').createSignedUrls(need, 3600);
+    (r.data || []).forEach(function (x) { if (x.signedUrl && x.path) S.photoUrls[x.path] = x.signedUrl; });
+  }
+  function loadPhotos() {
+    return rpc('club_photos').then(function (p) { S.photos = p; return signPhotos(); }).then(function () {
+      if ((S.screen === 'album' || (S.screen === 'dog' && !S.dogEdit)) && !S.busy) render();
+    }).catch(function (e) { if (S.screen === 'album') { S.error = errText(e); render(); } });
+  }
+  async function addPhoto(file) {
+    var blob;
+    try { blob = await window.CDFiles.shrink(file); } catch (e) { throw new Error('BAD_PHOTO'); }
+    var id = window.crypto && crypto.randomUUID ? crypto.randomUUID() : Date.now() + '-' + Math.random().toString(16).slice(2);
+    var path = S.session.user.id + '/' + id + '.jpg';
+    var up = await sb.storage.from('album').upload(path, blob, { contentType: 'image/jpeg' });
+    if (up.error) throw up.error;
+    try { S.photos = await rpc('club_photo_add', { p_path: path, p_caption: S.photoCaption || '' }); }
+    catch (e) { sb.storage.from('album').remove([path]); throw e; }
+    S.photoCaption = '';
+    await signPhotos();
+  }
+  function loadBook() {
+    return rpc('club_booking_days').then(function (b) {
+      S.bookData = b;
+      if (!S.bkDay || !b.days.some(function (d) { return d.date === S.bkDay; })) S.bkDay = b.days.length ? b.days[0].date : null;
+      if (S.screen === 'book' && !S.busy) render();
+    }).catch(function (e) { if (S.screen === 'book') { S.error = errText(e); render(); } });
   }
 
   // ------------------------------------------------------------------ actions
@@ -349,6 +978,11 @@
   async function sendCode(create) {
     var r = await sb.auth.signInWithOtp({ email: S.email, options: { shouldCreateUser: create, emailRedirectTo: location.origin + '/' } });
     if (r.error) throw r.error;
+  }
+
+  function clearMember() {
+    S.session = null; S.data = null; S.history = null; S.email = ''; S.shop = null; S.bookData = null; S.cart = {}; saveCart();
+    S.offers = null; S.notes = null; S.prefs = null; S.photos = null; S.photoUrls = {}; S.dogEdit = null; S.delAsk = false;
   }
 
   var ACTIONS = {
@@ -395,32 +1029,158 @@
         await enter();
       });
     },
+    'pick-day': function (el) { S.bkDay = el.dataset.day; S.bkSlot = null; S.error = ''; render(); },
+    'pick-slot': function (el) { S.bkSlot = el.dataset.slot; S.error = ''; render(); },
+    book: function () {
+      if (!S.bkDay || !S.bkSlot) return;
+      run(async function () {
+        try { S.bookData = await rpc('club_book', { p_date: S.bkDay, p_time: S.bkSlot }); S.bkSlot = null; }
+        catch (e) { S.bkSlot = null; loadBook(); throw e; }
+      });
+    },
+    'cancel-book': function () {
+      if (!S.bookData || !S.bookData.mine) return;
+      run(async function () {
+        try { S.bookData = await rpc('club_cancel_booking', { p_booking: S.bookData.mine.id }); }
+        catch (e) { loadBook(); throw e; }
+      });
+    },
+    pack: function (el) {
+      var req = S.data.package && S.data.package.request;
+      var same = req && req.type === el.dataset.type;
+      run(async function () {
+        S.data = same ? await rpc('club_package_cancel') : await rpc('club_package_request', { p_type: el.dataset.type });
+      });
+    },
+    'send-order': function () {
+      var items = Object.keys(S.cart).map(function (id) { return { id: id, qty: S.cart[id] }; });
+      run(async function () {
+        try {
+          S.shop = await rpc('club_order_send', { p_items: items, p_pickup: S.pickup });
+          S.cart = {}; saveCart(); S.orderSent = true;
+          refresh().catch(function () {});
+          window.scrollTo(0, 0);
+        } catch (e) { loadShop(true); throw e; }
+      });
+    },
+    'cancel-order': function (el) {
+      run(async function () {
+        try { S.shop = await rpc('club_order_cancel', { p_order: el.dataset.id }); refresh().catch(function () {}); }
+        catch (e) { loadShop(true); throw e; }
+      });
+    },
+    'food-open': function () {
+      var first = S.shop && S.shop.products.filter(function (p) { return p.category === 'Cibo'; })[0];
+      var pick = S.data.food ? null : (S.foodPick !== undefined ? S.foodPick : (first ? first.id : '')) || null;
+      run(async function () { S.data = await rpc('club_food_open', { p_product: pick }); });
+    },
+    'food-stop': function () { run(async function () { S.data = await rpc('club_food_stop'); S.foodPick = undefined; }); },
+    'food-reserve': function () {
+      var id = S.data.food.product.id;
+      if (S.cart[id]) delete S.cart[id]; else S.cart[id] = 1;
+      saveCart(); render();
+    },
     voucher: function () {
       run(async function () {
         S.data = await rpc(S.data.voucher.pending ? 'club_voucher_cancel' : 'club_voucher_request');
       });
     },
+    'dog-edit': function () {
+      var g = S.data.dog;
+      S.dogEdit = { breed: g.breed || '', coat: g.coat || '', birthday: g.birthday || '', rhythm: g.rhythm_weeks ? String(g.rhythm_weeks) : '' };
+      S.error = ''; render(); window.scrollTo(0, 0);
+    },
+    'dog-cancel': function () { S.dogEdit = null; S.error = ''; render(); },
+    'dog-save': function () {
+      var e = S.dogEdit;
+      run(async function () {
+        S.data = await rpc('club_dog_update', { p_breed: e.breed, p_coat: e.coat || null, p_birthday: e.birthday || null, p_rhythm: e.rhythm ? Number(e.rhythm) : null });
+        S.dogEdit = null;
+      });
+    },
+    'copy-code': function () {
+      var code = S.data.friends.code;
+      var done = function () { S.copied = true; render(); };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, done); else done();
+    },
+    'photo-remove': function (el) {
+      var id = el.dataset.id, p = S.photos.photos.filter(function (x) { return x.id === id; })[0];
+      run(async function () {
+        S.photos = await rpc('club_photo_remove', { p_id: id });
+        if (p) sb.storage.from('album').remove([p.path]);
+      });
+    },
+    export: function () {
+      run(async function () {
+        var data = await rpc('club_export');
+        var url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+        var a = document.createElement('a');
+        a.href = url; a.download = 'clean-dog-club-dati.json';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+        S.exported = true;
+      });
+    },
+    'delete-ask': function () { S.delAsk = true; S.exported = false; render(); },
+    'delete-no': function () { S.delAsk = false; render(); },
+    'delete-yes': function () {
+      run(async function () {
+        var ph = S.photos || await rpc('club_photos');
+        var paths = ph.photos.map(function (p) { return p.path; });
+        if (paths.length) await sb.storage.from('album').remove(paths);
+        await rpc('club_delete_account');
+        var deleted = S.t.privacy.deleted;
+        try { await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* the login is already gone */ }
+        clearMember();
+        S.form = {}; localStorage.removeItem('cd_signup');
+        S.screen = 'welcome'; S.notice = deleted;
+      });
+    },
     logout: function () {
       run(async function () {
         await sb.auth.signOut();
-        S.session = null; S.data = null; S.history = null; S.email = '';
+        clearMember();
         S.screen = 'welcome';
       });
     }
   };
 
   root.addEventListener('click', function (ev) {
-    var el = ev.target.closest('[data-act],[data-go],[data-check],[data-os]');
+    var el = ev.target.closest('[data-act],[data-go],[data-check],[data-os],[data-qty],[data-cat],[data-pickup],[data-weeks],[data-pref],[data-offer-filter]');
     if (!el || el.disabled) return;
-    if (el.dataset.act) ACTIONS[el.dataset.act]();
+    if (el.dataset.act) ACTIONS[el.dataset.act](el);
     else if (el.dataset.go) go(el.dataset.go);
     else if (el.dataset.check) { S.form[el.dataset.check] = !S.form[el.dataset.check]; saveForm(); S.error = ''; render(); }
     else if (el.dataset.os) { S.os = el.dataset.os; render(); }
+    else if (el.dataset.qty) {
+      var id = el.dataset.id, max = S.shop ? Number(S.shop.max_qty) : 20;
+      var q = Math.max(0, Math.min(max, (S.cart[id] || 0) + Number(el.dataset.qty)));
+      if (q) S.cart[id] = q; else delete S.cart[id];
+      saveCart(); S.orderSent = false; S.error = ''; render();
+    }
+    else if (el.dataset.cat) { S.cat = el.dataset.cat; render(); }
+    else if (el.dataset.offerFilter) { S.ofFilter = el.dataset.offerFilter; render(); }
+    else if (el.dataset.pref) {
+      var pk = el.dataset.pref, pv = el.dataset.on;
+      run(async function () { S.prefs = await rpc('club_settings_set', { p_key: pk, p_value: pv === '1' ? 'true' : pv === '0' ? 'false' : pv }); });
+    }
+    else if (el.dataset.pickup) { S.pickup = el.dataset.pickup; S.error = ''; render(); }
+    else if (el.dataset.weeks) {
+      var wk = Number(el.dataset.weeks);
+      run(async function () { S.data = await rpc('club_food_weeks', { p_weeks: wk }); });
+    }
   });
   root.addEventListener('input', function (ev) {
     var el = ev.target;
     if (el.dataset.field) { S.form[el.dataset.field] = el.value; saveForm(); }
     else if (el.dataset.model) S[el.dataset.model] = el.value;
+    else if (el.dataset.dog && S.dogEdit) S.dogEdit[el.dataset.dog] = el.value;
+  });
+  root.addEventListener('change', function (ev) {
+    var el = ev.target;
+    if (el.id !== 'a-file' || !el.files || !el.files[0]) return;
+    var file = el.files[0];
+    run(function () { return addPhoto(file); });
   });
   root.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter' || ev.target.tagName !== 'INPUT') return;
@@ -431,7 +1191,9 @@
   // Keep the card up to date: what staff add at the till shows here within seconds.
   function live() {
     if (document.visibilityState !== 'visible' || !S.data || S.busy) return;
-    if (['home', 'card'].indexOf(S.screen) < 0) return;
+    if (S.screen === 'book') { loadBook(); return; }
+    if (S.screen === 'shop' || S.screen === 'basket') { loadShop(true); return; }
+    if (['home', 'card', 'packs'].indexOf(S.screen) < 0) return;
     var before = JSON.stringify(S.data);
     refresh().then(function () {
       var a = JSON.parse(before), b = JSON.parse(JSON.stringify(S.data));
@@ -446,6 +1208,9 @@
   (async function start() {
     try {
       await loadStrings();
+      // A friend's link carries the friend code: it fills the sign-up form.
+      var invite = new URLSearchParams(location.search).get('amico');
+      if (invite && /^[A-Za-z0-9]{3,12}$/.test(invite) && !S.form.code) { S.form.code = invite.toUpperCase(); saveForm(); }
       render();
       var r = await sb.auth.getSession();
       S.session = r.data.session;

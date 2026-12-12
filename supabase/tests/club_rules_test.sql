@@ -10,6 +10,10 @@ declare
   st uuid; a uuid; b uuid; c uuid; r jsonb; s1 jsonb; s2 jsonb; op uuid; op2 uuid; v uuid; failed boolean;
 begin
   insert into public.staff (name, pin_hash) values ('Test staff', 'x') returning id into st;
+  -- This file tests paws, points and vouchers at a fixed level. Levels that change by themselves (stage 4)
+  -- are tested in stage4_club_test.sql, so here the thresholds are out of reach (rolled back at the end).
+  update public.settings set value = 100000 where key = 'level_club_threshold';
+  update public.settings set value = 200000 where key = 'level_ambassador_threshold';
 
   -- three members: Friend (medium dog), Club (small dog), Ambassador (large dog)
   insert into public.members (member_no, qr_token, name, friend_code, privacy_consent_at, level)

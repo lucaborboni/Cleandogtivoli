@@ -2,10 +2,19 @@
 
 Loyalty app for Clean Dog Tivoli. Two web apps on one database:
 
-- **Customer app** (`/`, Italian and English): sign-up with a one-time email code, club card with QR, paws, points, vouchers, activity history.
-- **Staff app** (`/staff/`, Italian): PIN login, scan the card (or search by mobile), record wash coins and boutique spend, apply a voucher, undo.
+- **Customer app** (`/`, Italian and English): sign-up with a one-time email code, club card with QR, paws, points, vouchers, activity history, wash bookings and packages, boutique shop with collect-in-store orders, food timer, levels, friend code, monthly challenge, offers, notifications, dog profile and photo album, info, club rules, privacy (download or delete your data).
+- **Staff app** (`/staff/`, Italian): PIN login, scan the card (or search by mobile), record wash coins and boutique spend, apply a voucher, undo; bookings agenda; orders; product catalogue and offers; club rules (owner only).
 
-The app never takes payment. This repository holds **stage 1 (core)**. Bookings and packages (stage 2), shop (stage 3), levels, friends, challenge, notifications, terms and privacy (stage 4) are not built yet.
+The app never takes payment. All four stages of the specification are built:
+
+| Stage | Contents |
+| --- | --- |
+| 1 · Core | Sign-up, login, club card, paws, points, vouchers, expiry, history, staff till flow, undo. |
+| 2 · Washes | 30-minute bookings on one tub from the opening hours, staff agenda and blocks, wash packages. |
+| 3 · Shop | Product file upload (.xlsx or .csv) with preview, photos, basket, orders for collection, food timer. |
+| 4 · Club | Levels (Friend, Club, Ambassador) with 10% head start, friend code rewards and milestones, monthly challenge, offers and news, notifications with a weekly promotional limit, dog profile, album, info, terms, privacy. |
+
+Not built: push notifications on the phone and messages by email. Messages appear in the app (bell icon). Email delivery needs the shop's email sender (see the last section).
 
 ## Structure
 
@@ -13,11 +22,13 @@ The app never takes payment. This repository holds **stage 1 (core)**. Bookings 
 | --- | --- |
 | `web/` | The site as served. Plain HTML, CSS and JavaScript: nothing to build. |
 | `web/js/app.js`, `web/js/staff.js` | Customer app and staff app. |
+| `web/js/files.js` | Reads the product file (.xlsx, .csv), unpacks photo .zip files and shrinks photos, in the browser. |
 | `web/i18n/it.json`, `web/i18n/en.json` | All customer-facing text, one file per language. |
 | `web/config.js` | Supabase address and publishable key (public by design). |
 | `web/vendor/` | Pinned libraries: supabase-js 2.45.4, qrcode-generator 1.4.4, jsQR 1.4.0. |
 | `supabase/migrations/` | The database: tables, club rules, and the functions the apps call. |
-| `supabase/tests/club_rules_test.sql` | Automated tests for the club rules. |
+| `supabase/functions/product-photo/` | Edge function that stores a product photo sent by staff. |
+| `supabase/tests/` | Automated tests for the rules, one file per stage. |
 | `netlify.toml` | Hosting settings (publish folder `web`). |
 
 ## How it works
@@ -26,11 +37,16 @@ The app never takes payment. This repository holds **stage 1 (core)**. Bookings 
 - Every table has row-level security on and no direct access. The apps only call functions:
   `club_*` for signed-in customers, `staff_*` for staff (each needs a shift token obtained with the PIN).
 - Balances are never stored. Paws and points are always calculated from the entries, so every operation can be undone exactly. Undo is logged with staff name and time in `audit_log`.
-- All rule numbers (paws for a free wash, expiry months, points per euro, voucher size, wash prices, PIN lock) are rows in the `settings` table. Change a number there and the apps follow.
+- All rule numbers (paws for a free wash, expiry months, points per euro, voucher size, wash prices, level thresholds, friend rewards, challenge, message limits) are rows in the `settings` table. The owner changes them in the staff app, tab "Regole"; the apps follow at once.
+- A daily job (`club-daily-job`, 09:00 UTC, pg_cron) ends or renews levels and creates the reminders: expiring paws, points, free wash, package and level, low food, wash rhythm, birthday, then at most one promotional message (offer or monthly challenge) per member every 7 days, never at night and only with marketing consent.
+- Product photos are in the public storage bucket `products`; album photos are in the private bucket `album`, readable only by their owner.
+- Deleting an account from the app removes the member, the dog, the history, the photos and the login.
 
 ## Staff access
 
 A device is activated once with the shop's device code, then each staff member opens a shift with a personal 4-digit PIN (5 wrong attempts lock for 10 minutes; a shift lasts 12 hours). Codes and PINs are stored only as hashes and are **not** in this repository.
+
+A staff member marked as owner (`is_owner = true`) also sees the "Regole" tab.
 
 To add a staff member or change a PIN, run in the Supabase SQL editor (choose your own values):
 
@@ -40,16 +56,18 @@ values ('Name', extensions.crypt('0000', extensions.gen_salt('bf')));
 
 update public.staff set pin_hash = extensions.crypt('0000', extensions.gen_salt('bf')) where name = 'Name';
 
+update public.staff set is_owner = true where name = 'Name';
+
 update public.staff_config set device_code_hash = extensions.crypt('new-device-code', extensions.gen_salt('bf')) where id = 1;
 ```
 
 ## Rule tests
 
-Paste `supabase/tests/club_rules_test.sql` into the Supabase SQL editor and run it. It works inside a transaction that is rolled back, so it leaves no data. It ends with `ALL RULE TESTS PASSED`, or stops at the first rule that fails.
+Paste one file from `supabase/tests/` into the Supabase SQL editor and run it; repeat for each file. Each works inside a transaction that is rolled back, so it leaves no data. It ends with a line such as `ALL STAGE 4 TESTS PASSED`, or stops at the first rule that fails.
 
 ## Deploy
 
-Netlify project `cleandog-club`, publish folder `web`, no build command.
+Netlify project `cleandog-club`, publish folder `web`, no build command. Live at https://club.cleandogtivoli.com (staff app at `/staff/`).
 
 ## Email codes (Supabase dashboard)
 
