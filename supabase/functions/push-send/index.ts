@@ -3,6 +3,7 @@
 // on at least one phone. The function asks the database for that message (it is handed out only once), writes it
 // in the member's language with the same texts the app uses, and sends it to the member's phones.
 // It needs no login: a caller can only name a message by its id, and each message can be taken a single time.
+// The same goes for staff phones: the database names a "new member" event, and the text for it comes from the database.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 
@@ -81,13 +82,16 @@ Deno.serve(async (req: Request) => {
   let job: any = null;
   if (typeof body.id === "string" && /^[0-9a-f-]{36}$/i.test(body.id)) job = (await db.rpc("push_take", { p_id: body.id })).data;
   else if (typeof body.test === "string" && body.test.length < 1100) job = (await db.rpc("push_take_test", { p_endpoint: body.test })).data;
+  else if (typeof body.staff === "string" && /^[0-9a-f-]{36}$/i.test(body.staff)) job = (await db.rpc("push_take_staff", { p_id: body.staff })).data;
+  else if (typeof body.staff_test === "string" && body.staff_test.length < 1100) job = (await db.rpc("push_take_staff_test", { p_endpoint: body.staff_test })).data;
   if (!job || !job.subs?.length) return json({ sent: 0 });
 
   const lang = job.language === "en" ? "en" : "it";
   let text: [string, string] | null = null;
-  try { text = write(job.type, job.data ?? {}, await strings(cfg.site_url, lang), lang); } catch (_e) { text = null; }
+  if (typeof job.title === "string") text = [job.title, String(job.body ?? "")];   // staff: already written
+  else try { text = write(job.type, job.data ?? {}, await strings(cfg.site_url, lang), lang); } catch (_e) { text = null; }
   if (!text) return json({ sent: 0 });
-  const payload = JSON.stringify({ title: text[0], body: text[1], tag: job.id ?? "test", url: "/?apri=notes" });
+  const payload = JSON.stringify({ title: text[0], body: text[1], tag: job.id ?? "test", url: typeof job.url === "string" ? job.url : "/?apri=notes" });
 
   let sent = 0, gone = 0, failed = 0;
   for (const s of job.subs) {

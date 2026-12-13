@@ -28,6 +28,7 @@
     agenda: null, agDate: null, half: new Date().getHours() < 14 ? 'am' : 'pm', blockAt: '',
     orders: null, ordersOpen: 0,
     cat: { info: null, rows: null, preview: null, fileName: '', fileError: '', working: '', photoMsg: '', photoBusy: false, published: null, list: null, listOpen: false, listCat: 'all' },
+    push: 'none',   // phone notifications on this device: off, on, blocked, ios (needs the Home Screen first), none
     members: null, membersSeen: localStorage.getItem('cd_staff_members_seen') || null, membersNew: 0, memberLast: '', memQuery: '', memNewSince: null,
     pulseSince: null, alert: null,            // newest booking made from the customer app
     result: null,      // last confirmed operation
@@ -70,6 +71,7 @@
     OFFER_TITLE: 'Scrivi un titolo per l\'offerta (da 3 a 80 lettere).',
     OFFER_DATES: 'Controlla le date: la fine non può venire prima dell\'inizio.',
     OWNER_ONLY: 'Solo il titolare può aprire le regole.',
+    PUSH_FAILED: 'Non riesco ad attivare le notifiche su questo dispositivo. Riprova tra poco.',
     BAD_RULE: 'Un valore non va bene: controlla i numeri (Ambassador deve restare sopra Club).'
   };
 
@@ -623,6 +625,68 @@
       '<button class="btn cta big" data-act="rules-save"' + (S.busy ? ' disabled' : '') + '>Salva le modifiche</button></div>';
   }
 
+  // ------------------------------------------------------------------ phone notifications for staff (web push)
+  function pushCan() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function b64ToBytes(b) {
+    var p = b.replace(/-/g, '+').replace(/_/g, '/');
+    while (p.length % 4) p += '=';
+    var raw = atob(p), out = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+    return out;
+  }
+  async function pushCheck() {
+    var before = S.push;
+    try {
+      if (!pushCan()) {
+        var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        var onHome = navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches;
+        S.push = ios && !onHome ? 'ios' : 'none';
+      } else if (Notification.permission === 'denied') S.push = 'blocked';
+      else {
+        var reg = await navigator.serviceWorker.register('/sw.js');
+        var sub = await reg.pushManager.getSubscription();
+        S.push = sub && Notification.permission === 'granted' && await staffRpc('staff_push_state', { p_endpoint: sub.endpoint }) ? 'on' : 'off';
+      }
+    } catch (e) { if (S.push !== 'on') S.push = pushCan() ? 'off' : 'none'; }
+    if (before !== S.push && S.step === 'members' && !S.busy && !typing()) render();
+  }
+  // Called straight from the tap on the button: the phone asks its own "allow?" question only then.
+  async function pushOn() {
+    var perm = await Notification.requestPermission();
+    if (perm !== 'granted') { S.push = perm === 'denied' ? 'blocked' : 'off'; return; }
+    var key = await staffRpc('staff_push_key');
+    if (!key) throw new Error('PUSH_FAILED');
+    var reg = await navigator.serviceWorker.register('/sw.js');
+    await navigator.serviceWorker.ready;
+    var sub = await reg.pushManager.getSubscription();
+    if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+    var j = sub.toJSON();
+    await staffRpc('staff_push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: navigator.userAgent.slice(0, 200) });
+    S.push = 'on';
+    // A first notification, so the staff see at once that it works.
+    fetch(cfg.supabaseUrl + '/functions/v1/push-send', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ staff_test: j.endpoint })
+    }).catch(function () {});
+  }
+  // Only this device's staff alerts stop: the phone's own permission is left alone, the customer app may share it.
+  async function pushOff() {
+    var reg = pushCan() ? await navigator.serviceWorker.getRegistration() : null;
+    var sub = reg ? await reg.pushManager.getSubscription() : null;
+    if (sub) await staffRpc('staff_push_unsubscribe', { p_endpoint: sub.endpoint });
+    S.push = 'off';
+  }
+  function pushCard() {
+    var p = S.push, body;
+    if (p === 'on') body = '<div class="row"><span class="muted small">Attive su questo dispositivo: arriva un avviso per ogni nuovo iscritto, anche a telefono bloccato.</span>' +
+      '<button class="btn fixed soft" data-act="push-off"' + (S.busy ? ' disabled' : '') + '>Disattiva</button></div>';
+    else if (p === 'off') body = '<span class="muted small">Ricevi un avviso su questo dispositivo quando si iscrive un nuovo cliente, anche con l\'app chiusa o il telefono bloccato.</span>' +
+      '<button class="btn primary mid" data-act="push-on"' + (S.busy ? ' disabled' : '') + '>Attiva le notifiche</button>';
+    else if (p === 'blocked') body = '<span class="muted small">Le notifiche sono bloccate per questo sito nelle impostazioni del telefono o del browser: riattivale da lì, poi torna qui.</span>';
+    else if (p === 'ios') body = '<span class="muted small">Su iPhone e iPad: apri questa pagina in Safari, tocca Condividi e poi «Aggiungi alla schermata Home». Apri Clean Dog Staff dalla nuova icona e attiva le notifiche da qui.</span>';
+    else body = '<span class="muted small">Questo browser non può mostrare notifiche.</span>';
+    return '<div class="card" style="padding:12px 14px;gap:8px"><span class="heavy">Avvisi sul telefono</span>' + body + '</div>';
+  }
+
   // ------------------------------------------------------------------ members
   // Everyone who joined the Club, newest first. A tap opens the member like a scan does, so a package can be activated from there.
   function memberNote() {
@@ -654,7 +718,7 @@
     var l = S.members;
     return '<div class="screen loose"><div><h1>Clienti</h1><p class="sub">' +
       (l ? (l.length === 1 ? '1 iscritto al Club' : l.length + ' iscritti al Club') + '. Tocca un cliente per aprire la sua scheda e attivare un pacchetto.' : 'Carico…') + '</p></div>' +
-      errorNote() +
+      errorNote() + pushCard() +
       (l ? '<input id="m-q" class="input" type="search" value="' + esc(S.memQuery) + '" placeholder="Cerca per nome, cane o cellulare" aria-label="Cerca un cliente">' +
         '<div class="card" style="padding:4px 14px;gap:0" id="m-list">' + memberRows() + '</div>' : '') + '</div>';
   }
@@ -785,6 +849,7 @@
     stopScan(); S.step = 'members'; S.error = ''; S.memQuery = ''; S.memNewSince = S.membersSeen; S.members = null;
     render(); window.scrollTo(0, 0);
     loadMembers().catch(failed);
+    pushCheck();
   }
   function goOrders() {
     stopScan(); S.step = 'orders'; S.error = ''; S.orders = null;
@@ -921,6 +986,8 @@
     'toggle-pkg-wash': function () { S.pkgWash = S.pkgWash ? 0 : 1; S.error = ''; render(); },
     'tab-scan': function () { if (S.step !== 'scan') goScan(); },
     'tab-members': function () { if (S.step !== 'members') goMembers(); },
+    'push-on': function () { run(pushOn); },
+    'push-off': function () { run(pushOff); },
     'tab-agenda': function () { if (S.step !== 'agenda') goAgenda(); },
     'see-alert': function () { var a = S.alert; S.alert = null; if (a && a.kind === 'order') goOrders(); else goAgenda(a && a.date); },
     'tab-orders': function () { if (S.step !== 'orders') goOrders(); },

@@ -87,6 +87,8 @@ Customer login uses a one-time code sent by email. In Supabase → Authenticatio
 
 - Staff **Clienti** tab: every member, newest first, with phone, level, paws, points and wash package; a tap opens the member so a package can be activated. New sign-ups show as a banner and a dot on the tab until the list is opened on that device (`staff_members`, `staff_pulse`).
 
+- Staff phone notifications: from the Clienti tab a staff device can turn on a web push for every new sign-up (`staff_push_subscriptions`, `staff_pushes`, trigger on `members`, sent by the `push-send` function). On iPhone the staff page must be added to the Home Screen first (`web/staff/manifest.webmanifest`).
+
 ## Poster
 
 `poster/` holds the A4 poster for the till (QR code to the customer app). `poster.html` is the source; open it in Chrome and print to PDF (A4, no margins, background graphics on) after changing a text.
