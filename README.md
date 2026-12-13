@@ -85,6 +85,8 @@ Customer login uses a one-time code sent by email. In Supabase → Authenticatio
 - URL configuration → Site URL: the app's address.
 - Before real customers: set a custom SMTP sender. Supabase's built-in sender only delivers to the project's own team and only a few emails per hour.
 
+- Staff **Clienti** tab: every member, newest first, with phone, level, paws, points and wash package; a tap opens the member so a package can be activated. New sign-ups show as a banner and a dot on the tab until the list is opened on that device (`staff_members`, `staff_pulse`).
+
 ## Poster
 
 `poster/` holds the A4 poster for the till (QR code to the customer app). `poster.html` is the source; open it in Chrome and print to PDF (A4, no margins, background graphics on) after changing a text.

@@ -28,6 +28,7 @@
     agenda: null, agDate: null, half: new Date().getHours() < 14 ? 'am' : 'pm', blockAt: '',
     orders: null, ordersOpen: 0,
     cat: { info: null, rows: null, preview: null, fileName: '', fileError: '', working: '', photoMsg: '', photoBusy: false, published: null, list: null, listOpen: false, listCat: 'all' },
+    members: null, membersSeen: localStorage.getItem('cd_staff_members_seen') || null, membersNew: 0, memberLast: '', memQuery: '', memNewSince: null,
     pulseSince: null, alert: null,            // newest booking made from the customer app
     result: null,      // last confirmed operation
     recent: null,
@@ -233,7 +234,7 @@
       return '<div class="op"><span class="col"><span class="bold">' + esc(o.member_name + (o.dog_name ? ' e ' + o.dog_name : '')) + '</span>' +
         '<span class="muted tiny">' + esc(opText(o)) + '</span></span>' + btn + '</div>';
     }).join('');
-    return '<div class="screen loose">' + alertNote() + '<div><h1>Scansiona la tessera</h1><p class="sub">Chiedi al socio di aprire la tessera nell\'app.</p></div>' +
+    return '<div class="screen loose">' + alertNote() + memberNote() + '<div><h1>Scansiona la tessera</h1><p class="sub">Chiedi al socio di aprire la tessera nell\'app.</p></div>' +
       '<div class="scanner"><video id="cam" playsinline muted' + (S.scanning ? '' : ' hidden') + '></video>' +
       '<span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>' +
       (S.scanning ? '' : '<div class="over"><span>Inquadra il codice QR del socio</span>' +
@@ -284,7 +285,7 @@
     var sizes = Object.keys(SIZES).map(function (k) {
       return '<button data-size="' + k + '" aria-pressed="' + (m.dog.size === k) + '">' + SIZES[k] + '</button>';
     }).join('');
-    return '<div class="screen" style="gap:10px"><button class="link plain" style="align-self:flex-start" data-act="new-scan">‹ Nuova scansione</button>' +
+    return '<div class="screen" style="gap:10px"><button class="link plain" style="align-self:flex-start" data-act="' + (S.fromMembers ? 'tab-members' : 'new-scan') + '">' + (S.fromMembers ? '‹ Clienti' : '‹ Nuova scansione') + '</button>' +
       (S.undone ? '<p class="note aqua small">Operazione annullata: zampe e punti sono tornati come prima. Correggi e conferma di nuovo.</p>' : '') +
       '<div class="blue-card" style="padding:14px 16px;gap:10px"><div class="row" style="align-items:flex-start;gap:8px">' +
       '<div class="col"><span class="fredoka" style="font-weight:600;font-size:20px;line-height:1.2">' + esc(m.member.name + ' e ' + m.dog.name) + '</span>' +
@@ -622,7 +623,44 @@
       '<button class="btn cta big" data-act="rules-save"' + (S.busy ? ' disabled' : '') + '>Salva le modifiche</button></div>';
   }
 
+  // ------------------------------------------------------------------ members
+  // Everyone who joined the Club, newest first. A tap opens the member like a scan does, so a package can be activated from there.
+  function memberNote() {
+    if (!S.membersNew) return '';
+    var text = S.membersNew > 1 ? S.membersNew + ' nuovi iscritti al Club. Ultimo: ' + S.memberLast : 'Nuovo iscritto al Club: ' + S.memberLast;
+    return '<button class="strip aqua" data-act="tab-members"><span>' + esc(text) + '</span><span aria-hidden="true" class="chev">›</span></button>';
+  }
+  function memberRows() {
+    var l = S.members || [], q = S.memQuery.trim().toLowerCase(), digits = q.replace(/\D/g, '');
+    if (q) l = l.filter(function (m) {
+      return (m.name + ' ' + (m.dog || '')).toLowerCase().indexOf(q) >= 0 || (digits.length >= 3 && String(m.phone || '').replace(/\D/g, '').indexOf(digits) >= 0);
+    });
+    if (!l.length) return '<p class="muted small" style="padding:10px 0">' + (q ? 'Nessun cliente con questo nome o numero.' : 'Ancora nessun iscritto.') + '</p>';
+    return l.map(function (m) {
+      var isNew = !S.memNewSince || new Date(m.joined_at) > new Date(S.memNewSince);
+      var pk = m.package;
+      var pkText = pk ? pk.name + ' · ' + (pk.washes_total == null ? 'illimitato fino al ' + dateLong(pk.expires_at) : pk.washes_left === 1 ? 'resta 1 lavaggio' : 'restano ' + pk.washes_left + ' lavaggi')
+        : m.package_request ? 'Ha chiesto il pacchetto ' + m.package_request : 'Nessun pacchetto';
+      return '<button class="mem-row" data-act="open-member" data-member="' + m.id + '"' + (S.busy ? ' disabled' : '') + '>' +
+        '<span class="col" style="min-width:0;gap:2px"><span class="bold">' + esc(m.name + (m.dog ? ' e ' + m.dog : '')) +
+        (isNew ? ' <span class="chip orange">Nuovo</span>' : '') + '</span>' +
+        '<span class="muted tiny">' + esc('Iscritto ' + timeOrDate(m.joined_at) + (m.phone ? ' · ' + m.phone : '') + ' · ' + LEVELS[m.level]) + '</span>' +
+        '<span class="tiny"><span class="chip ' + (pk ? 'aqua' : m.package_request ? 'warm' : 'grey') + '" style="padding:2px 10px;font-size:12px">' + esc(pkText) + '</span> ' +
+        '<span class="muted">' + esc(paws(m.paws) + ' · ' + num(m.points) + ' punti') + '</span></span></span>' +
+        '<span aria-hidden="true" class="chev">›</span></button>';
+    }).join('');
+  }
+  function members() {
+    var l = S.members;
+    return '<div class="screen loose"><div><h1>Clienti</h1><p class="sub">' +
+      (l ? (l.length === 1 ? '1 iscritto al Club' : l.length + ' iscritti al Club') + '. Tocca un cliente per aprire la sua scheda e attivare un pacchetto.' : 'Carico…') + '</p></div>' +
+      errorNote() +
+      (l ? '<input id="m-q" class="input" type="search" value="' + esc(S.memQuery) + '" placeholder="Cerca per nome, cane o cellulare" aria-label="Cerca un cliente">' +
+        '<div class="card" style="padding:4px 14px;gap:0" id="m-list">' + memberRows() + '</div>' : '') + '</div>';
+  }
+
   var TAB_ICON = {
+    members: '<svg aria-hidden="true" viewBox="0 0 24 24" class="ico-line"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20c0-4 3-6 6.5-6s6.5 2 6.5 6"></path><circle cx="17.5" cy="9" r="2.5"></circle><path d="M17 14c3 0 4.5 2 4.5 5"></path></svg>',
     scan: '<svg aria-hidden="true" viewBox="0 0 24 24" class="ico-line"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><path d="M14 14h3v3M21 14v3M14 21h3M21 21v-1"></path></svg>',
     agenda: '<svg aria-hidden="true" viewBox="0 0 24 24" class="ico-line"><rect x="4" y="5" width="16" height="15" rx="2"></rect><path d="M4 10h16M8 3v4M16 3v4"></path></svg>',
     orders: '<svg aria-hidden="true" viewBox="0 0 24 24" class="ico-line"><path d="M5 8h14l-1 12H6L5 8z"></path><path d="M9 8V7a3 3 0 016 0v1"></path></svg>',
@@ -632,17 +670,17 @@
   function tabs() {
     function tab(id, label) {
       return '<button data-act="tab-' + id + '"' + (S.step === id ? ' aria-current="page"' : '') + '><span class="tab-ico">' + TAB_ICON[id] +
-        ((id === 'agenda' && S.alert && S.alert.kind !== 'order') || (id === 'orders' && S.ordersOpen > 0) ? '<span class="dot"></span>' : '') + '</span><span>' + label + '</span></button>';
+        ((id === 'agenda' && S.alert && S.alert.kind !== 'order') || (id === 'orders' && S.ordersOpen > 0) || (id === 'members' && S.membersNew > 0) ? '<span class="dot"></span>' : '') + '</span><span>' + label + '</span></button>';
     }
-    return '<nav class="tabs">' + tab('scan', 'Scansiona') + tab('agenda', 'Prenotazioni') + tab('orders', 'Ordini') + tab('catalog', 'Catalogo') + (S.isOwner ? tab('rules', 'Regole') : '') + '</nav>';
+    return '<nav class="tabs">' + tab('scan', 'Scansiona') + tab('members', 'Clienti') + tab('agenda', 'Prenotazioni') + tab('orders', 'Ordini') + tab('catalog', 'Catalogo') + (S.isOwner ? tab('rules', 'Regole') : '') + '</nav>';
   }
 
-  var SCREENS = { device: device, pin: pin, scan: scan, customer: customer, done: done, agenda: agenda, orders: orders, catalog: catalog, rules: rules };
+  var SCREENS = { device: device, pin: pin, scan: scan, customer: customer, done: done, members: members, agenda: agenda, orders: orders, catalog: catalog, rules: rules };
 
   function render() {
     var keepCam = S.step === 'scan' && S.scanning && document.getElementById('cam');
     var stream = keepCam ? keepCam.srcObject : null;
-    var withTabs = ['scan', 'agenda', 'orders', 'catalog', 'rules'].indexOf(S.step) >= 0;
+    var withTabs = ['scan', 'members', 'agenda', 'orders', 'catalog', 'rules'].indexOf(S.step) >= 0;
     root.innerHTML = header() + '<div class="page' + (withTabs ? ' with-tabs' : '') + '">' + SCREENS[S.step]() + '</div>' + (withTabs ? tabs() : '');
     if (stream) { var v = document.getElementById('cam'); v.srcObject = stream; v.play().catch(function () {}); }
     if (S.step === 'customer') syncPurchase();
@@ -736,6 +774,18 @@
       if (S.step === 'orders' && !S.busy) render();
     }).catch(failed);
   }
+  function loadMembers() {
+    return staffRpc('staff_members').then(function (r) {
+      S.members = r.members; S.membersSeen = r.now; S.membersNew = 0;
+      localStorage.setItem('cd_staff_members_seen', r.now);
+      if (S.step === 'members' && !S.busy && !typing()) render();
+    });
+  }
+  function goMembers() {
+    stopScan(); S.step = 'members'; S.error = ''; S.memQuery = ''; S.memNewSince = S.membersSeen; S.members = null;
+    render(); window.scrollTo(0, 0);
+    loadMembers().catch(failed);
+  }
   function goOrders() {
     stopScan(); S.step = 'orders'; S.error = ''; S.orders = null;
     if (S.alert && S.alert.kind === 'order') S.alert = null;
@@ -812,7 +862,7 @@
   // New bookings made from the customer app show up here within a few seconds.
   function pulse() {
     if (!S.token || document.hidden) return;
-    staffRpc('staff_pulse', { p_since: S.pulseSince }).then(function (r) {
+    staffRpc('staff_pulse', { p_since: S.pulseSince, p_members_seen: S.membersSeen }).then(function (r) {
       var first = S.pulseSince == null;
       S.pulseSince = r.now;
       if (r.bookings.length && !first) {
@@ -824,6 +874,10 @@
         var lo = r.orders[r.orders.length - 1];
         S.alert = { kind: 'order', who: lo.who, no: lo.no, count: (S.alert && S.alert.kind === 'order' ? S.alert.count : 0) + r.orders.length };
       }
+      var newBefore = S.membersNew;
+      S.membersNew = r.members_new || 0; S.memberLast = r.member_last || '';
+      if (S.step === 'members' && S.membersNew > 0 && !S.busy) loadMembers().catch(function () {});
+      else if (newBefore !== S.membersNew && ['scan', 'orders', 'catalog'].indexOf(S.step) >= 0 && !S.busy && !typing()) render();
       var openBefore = S.ordersOpen;
       S.ordersOpen = r.orders_open || 0;
       if ((S.step === 'scan' || S.step === 'catalog') && ((r.orders && r.orders.length && !first) || openBefore !== S.ordersOpen)) render();
@@ -835,7 +889,7 @@
     run(async function () {
       var m = await staffRpc('staff_find_member', args);
       if (!m) { S.error = notFound; return; }
-      resetVisit(); S.member = m; S.phone = ''; S.step = 'customer';
+      resetVisit(); S.member = m; S.phone = ''; S.fromMembers = false; S.step = 'customer';
       window.scrollTo(0, 0);
     });
   }
@@ -866,6 +920,7 @@
     'toggle-pkg': function () { S.pkgOn = !S.pkgOn; if (!S.pkgOn) S.pkgWash = 0; S.error = ''; render(); },
     'toggle-pkg-wash': function () { S.pkgWash = S.pkgWash ? 0 : 1; S.error = ''; render(); },
     'tab-scan': function () { if (S.step !== 'scan') goScan(); },
+    'tab-members': function () { if (S.step !== 'members') goMembers(); },
     'tab-agenda': function () { if (S.step !== 'agenda') goAgenda(); },
     'see-alert': function () { var a = S.alert; S.alert = null; if (a && a.kind === 'order') goOrders(); else goAgenda(a && a.date); },
     'tab-orders': function () { if (S.step !== 'orders') goOrders(); },
@@ -947,9 +1002,10 @@
     bulk: function (el) { agendaCall('staff_block_half', { p_date: S.agenda.date, p_half: S.half, p_block: el.dataset.block === '1' }); },
     'open-member': function (el) {
       run(async function () {
+        var fromList = S.step === 'members';
         var m = await staffRpc('staff_member', { p_member: el.dataset.member });
         if (!m) { S.error = ERR.MEMBER_NOT_FOUND; return; }
-        resetVisit(); S.member = m; S.step = 'customer';
+        resetVisit(); S.member = m; S.fromMembers = fromList; S.step = 'customer';
         window.scrollTo(0, 0);
       });
     },
@@ -1036,6 +1092,7 @@
   root.addEventListener('input', function (ev) {
     var el = ev.target;
     if (el.dataset.model) S[el.dataset.model] = el.value;
+    if (el.id === 'm-q') { S.memQuery = el.value; var box = document.getElementById('m-list'); if (box) box.innerHTML = memberRows(); }
     if (el.dataset.offer && S.offerForm) S.offerForm[el.dataset.offer] = el.value;
     if (el.dataset.info && S.rules) { S.infoEdit = S.infoEdit || Object.assign({}, S.rules.info); S.infoEdit[el.dataset.info] = el.value; }
     if (el.id === 's-spend') syncPurchase();

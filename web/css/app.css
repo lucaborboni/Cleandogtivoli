@@ -330,3 +330,10 @@ button.pack-card { width: 100%; border: none; text-align: left; font: inherit; c
 .pl-row:last-child { border-bottom: none; }
 .pl-row .ph { width: 48px; height: 48px; }
 .ph.nophoto { font-size: 10px; font-weight: 700; text-align: center; line-height: 1.1; background: var(--orange-soft); color: var(--brown); padding: 2px; }
+
+/* Staff: list of members */
+.mem-row { width: 100%; min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 10px; border: none; border-bottom: 1px solid var(--line); background: none; padding: 10px 0; text-align: left; }
+.mem-row:last-child { border-bottom: none; }
+.mem-row .chev { font-size: 20px; color: var(--muted); }
+.mem-row .chip.orange { font-size: 11px; padding: 1px 8px; vertical-align: 1px; }
+.tabs button { min-width: 0; }
