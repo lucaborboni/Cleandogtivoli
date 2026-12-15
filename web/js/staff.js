@@ -28,6 +28,7 @@
     agenda: null, agDate: null, half: new Date().getHours() < 14 ? 'am' : 'pm', blockAt: '',
     orders: null, ordersOpen: 0,
     cat: { info: null, rows: null, preview: null, fileName: '', fileError: '', working: '', photoMsg: '', photoBusy: false, published: null, list: null, listOpen: false, listCat: 'all' },
+    installEvt: null, installOpen: false, installed: false,   // Home screen: Android prompt, steps shown, already an app
     push: 'none',   // phone notifications on this device: off, on, blocked, ios (needs the Home Screen first), none
     members: null, membersSeen: localStorage.getItem('cd_staff_members_seen') || null, membersNew: 0, memberLast: '', memQuery: '', memNewSince: null,
     pulseSince: null, alert: null,            // newest booking made from the customer app
@@ -85,6 +86,7 @@
   function euro(n) { return '€' + num(n); }
   function euro2(n) { return '€' + Number(n).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function dateLong(iso) { return new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }); }
+  function dateFull(iso) { return new Date(iso).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }); }
   function timeOrDate(iso) {
     var d = new Date(iso), now = new Date();
     var time = d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
@@ -156,7 +158,7 @@
   }
   function leftText(a) {
     if (!a) return 'pacchetto finito';
-    if (a.washes_total == null) return 'illimitato fino al ' + dateLong(a.expires_at);
+    if (a.washes_total == null) return 'illimitato fino al ' + dateFull(a.expires_at);
     return a.washes_left === 1 ? 'resta 1 lavaggio' : 'restano ' + a.washes_left + ' lavaggi';
   }
   function packageCard() {
@@ -196,12 +198,32 @@
   }
   function errorNote() { return S.error ? '<p class="note orange small" role="alert">' + esc(S.error) + '</p>' : ''; }
 
+  // ------------------------------------------------------------------ the staff app on the phone's Home screen
+  function isStandalone() {
+    return S.installed || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  }
+  function isIos() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function installCard() {
+    if (isStandalone()) return '';
+    var ios = isIos(), body;
+    var steps = (ios ? ['Apri questa pagina in Safari', 'Tocca il pulsante Condividi', 'Scegli «Aggiungi alla schermata Home»', 'Apri Clean Dog Staff dalla nuova icona']
+      : ['Tocca il menu ⋮ del browser (Chrome)', 'Scegli «Installa app» o «Aggiungi a schermata Home»', 'Apri Clean Dog Staff dalla nuova icona']).map(function (t, n) {
+      return '<div class="step"><span class="n">' + (n + 1) + '</span><span class="tx">' + esc(t) + '</span></div>';
+    }).join('');
+    if (S.installEvt) body = '<button class="btn primary mid" data-act="install-now">Installa l\'app</button>';
+    else if (S.installOpen) body = '<div class="steps col">' + steps + '</div>';
+    else body = '<button class="btn soft mid" data-act="install-how">Come si fa</button>';
+    return '<div class="card" style="padding:12px 14px;gap:8px"><div class="row" style="gap:12px"><img src="../img/staff-icon-192.png" alt="" style="flex:none;width:44px;height:44px;border-radius:11px">' +
+      '<div class="col" style="gap:2px;min-width:0"><span class="heavy">Metti l\'app sul telefono</span>' +
+      '<span class="muted small">Clean Dog Staff sulla schermata Home: si apre in un tocco, come un\'app.</span></div></div>' + body + '</div>';
+  }
+
   function device() {
     return '<div class="screen loose"><div><h1>Attiva questo dispositivo</h1>' +
       '<p class="sub">Solo la prima volta: inserisci il codice dispositivo del negozio. Poi basta il PIN.</p></div>' +
       '<div class="field"><label for="d-code">Codice dispositivo</label><input id="d-code" class="tall" type="text" data-model="deviceInput" value="' + esc(S.deviceInput) +
       '" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false"></div>' + errorNote() +
-      '<button class="btn primary big" data-act="activate"' + (S.busy ? ' disabled' : '') + '>Attiva</button></div>';
+      '<button class="btn primary big" data-act="activate"' + (S.busy ? ' disabled' : '') + '>Attiva</button>' + installCard() + '</div>';
   }
 
   function pin() {
@@ -212,7 +234,7 @@
       '<div class="dots" role="img" aria-label="' + S.pin.length + ' cifre su 4 inserite">' + dots + '</div>' +
       (S.error ? '<p class="note orange small" role="alert">' + esc(S.error) + '</p>' : '') +
       '<div class="keys">' + keys + '<span></span><button data-key="0">0</button><button class="del" data-key="del" aria-label="Cancella">⌫</button></div>' +
-      '<p class="muted small center">Ogni operazione resta registrata con il nome di chi l\'ha fatta.</p></div>';
+      '<p class="muted small center">Ogni operazione resta registrata con il nome di chi l\'ha fatta.</p>' + installCard() + '</div>';
   }
 
   function opText(o) {
@@ -307,6 +329,7 @@
       '<div class="card" style="padding:12px 14px"><div class="row"><div class="col"><label for="s-spend" class="heavy">Spesa in boutique (€)</label>' +
       '<span class="muted small" id="pts-text"></span></div>' +
       '<input id="s-spend" class="spend" type="text" inputmode="decimal" data-model="spend" value="' + esc(S.spend) + '" placeholder="0"></div></div>' +
+      '<div id="pkg-warn" style="display:none"></div>' +
       '<div class="card" style="padding:12px 14px"><div class="row"><div class="col"><span class="heavy">Buono da ' + amount + (m.voucher.pending ? ' richiesto dal socio' : '') + '</span>' +
       '<span class="muted small" id="v-text"></span></div>' +
       '<button class="btn fixed" id="v-btn" data-act="toggle-voucher"></button></div></div>' +
@@ -329,6 +352,16 @@
     vb.disabled = !v.can;
     vb.textContent = v.applied ? 'Togli' : 'Applica';
     document.getElementById('confirm-btn').disabled = S.busy || (!S.coins && !total && !S.useFree && !pkgInfo().activating && !S.pkgWash);
+    // The package is counted by itself: its price must not be typed as boutique spend (it would give points and a boutique purchase).
+    var pw = document.getElementById('pkg-warn'), pi = pkgInfo();
+    if (pw) {
+      var same = pi.activating && total > 0 && Math.abs(total - Number(pi.sel.price)) < 0.005;
+      pw.style.display = pi.activating ? '' : 'none';
+      if (pi.activating) pw.innerHTML = same
+        ? '<div class="note orange small" role="alert"><span>Hai scritto il prezzo del pacchetto come spesa in boutique? Il pacchetto \u00e8 gi\u00e0 contato da solo. Lascia la spesa vuota se oggi non compra prodotti.</span>' +
+          '<button class="btn soft small" style="margin-top:8px" data-act="clear-spend">Togli la spesa</button></div>'
+        : '<p class="note aqua small">Il pacchetto ' + esc(pi.sel.name) + ' (' + euro(pi.sel.price) + ') \u00e8 gi\u00e0 contato da solo: non scriverlo nella spesa in boutique. L\u00ec vanno solo i prodotti comprati oggi.</p>';
+    }
   }
 
   function done() {
@@ -684,7 +717,7 @@
     else if (p === 'blocked') body = '<span class="muted small">Le notifiche sono bloccate per questo sito nelle impostazioni del telefono o del browser: riattivale da lì, poi torna qui.</span>';
     else if (p === 'ios') body = '<span class="muted small">Su iPhone e iPad: apri questa pagina in Safari, tocca Condividi e poi «Aggiungi alla schermata Home». Apri Clean Dog Staff dalla nuova icona e attiva le notifiche da qui.</span>';
     else body = '<span class="muted small">Questo browser non può mostrare notifiche.</span>';
-    return '<div class="card" style="padding:12px 14px;gap:8px"><span class="heavy">Avvisi sul telefono</span>' + body + '</div>';
+    return '<div class="card" style="padding:12px 14px;gap:8px"><span class="heavy">Avvisi sul telefono</span>' + body + '</div>' + installCard();
   }
 
   // ------------------------------------------------------------------ members
@@ -703,7 +736,7 @@
     return l.map(function (m) {
       var isNew = !S.memNewSince || new Date(m.joined_at) > new Date(S.memNewSince);
       var pk = m.package;
-      var pkText = pk ? pk.name + ' · ' + (pk.washes_total == null ? 'illimitato fino al ' + dateLong(pk.expires_at) : pk.washes_left === 1 ? 'resta 1 lavaggio' : 'restano ' + pk.washes_left + ' lavaggi')
+      var pkText = pk ? pk.name + ' · ' + (pk.washes_total == null ? 'illimitato fino al ' + dateFull(pk.expires_at) : pk.washes_left === 1 ? 'resta 1 lavaggio' : 'restano ' + pk.washes_left + ' lavaggi')
         : m.package_request ? 'Ha chiesto il pacchetto ' + m.package_request : 'Nessun pacchetto';
       return '<button class="mem-row" data-act="open-member" data-member="' + m.id + '"' + (S.busy ? ' disabled' : '') + '>' +
         '<span class="col" style="min-width:0;gap:2px"><span class="bold">' + esc(m.name + (m.dog ? ' e ' + m.dog : '')) +
@@ -982,6 +1015,14 @@
     },
     'new-scan': goScan,
     'toggle-free': function () { S.useFree = !S.useFree; render(); },
+    'install-how': function () { S.installOpen = true; render(); },
+    'install-now': function () {
+      var e = S.installEvt;
+      if (!e) { S.installOpen = true; render(); return; }
+      e.prompt();
+      Promise.resolve(e.userChoice).then(function (c) { S.installEvt = null; if (c && c.outcome === 'accepted') S.installed = true; else S.installOpen = true; render(); }, function () {});
+    },
+    'clear-spend': function () { S.spend = ''; S.error = ''; render(); },
     'toggle-pkg': function () { S.pkgOn = !S.pkgOn; if (!S.pkgOn) S.pkgWash = 0; S.error = ''; render(); },
     'toggle-pkg-wash': function () { S.pkgWash = S.pkgWash ? 0 : 1; S.error = ''; render(); },
     'tab-scan': function () { if (S.step !== 'scan') goScan(); },
@@ -1178,6 +1219,10 @@
     }
   });
   window.addEventListener('pagehide', stopScan);
+  // Android Chrome offers the install itself: keep its prompt for the button.
+  window.addEventListener('beforeinstallprompt', function (ev) { ev.preventDefault(); S.installEvt = ev; if (!typing()) render(); });
+  window.addEventListener('appinstalled', function () { S.installEvt = null; S.installed = true; if (!typing()) render(); });
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
 
   render();
   if (S.step === 'scan') loadRecent();

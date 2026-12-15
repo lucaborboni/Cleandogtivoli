@@ -87,6 +87,8 @@ Customer login uses a one-time code sent by email. In Supabase → Authenticatio
 
 - Staff **Clienti** tab: every member, newest first, with phone, level, paws, points and wash package; a tap opens the member so a package can be activated. New sign-ups show as a banner and a dot on the tab until the list is opened on that device (`staff_members`, `staff_pulse`).
 
+- Staff app on the Home screen: its own icon (`web/img/staff-icon-*.png`), manifest and an install card on the PIN screen and the Clienti tab (one-tap install on Android Chrome, steps on iPhone).
+- Till: while a package is being activated the staff app reminds that the package price is not boutique spend, and warns if the typed spend equals the package price.
 - Staff phone notifications: from the Clienti tab a staff device can turn on a web push for every new sign-up (`staff_push_subscriptions`, `staff_pushes`, trigger on `members`, sent by the `push-send` function). On iPhone the staff page must be added to the Home Screen first (`web/staff/manifest.webmanifest`).
 
 ## Poster

@@ -65,6 +65,9 @@
   function dayMonth(iso, long) {
     return new Date(iso).toLocaleDateString(S.lang === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: long ? 'long' : 'short' });
   }
+  function fullDate(iso) {
+    return new Date(iso).toLocaleDateString(S.lang === 'it' ? 'it-IT' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
   function daysBetween(a, b) { return Math.floor((new Date(b) - new Date(a)) / 86400000); }
   function when(iso) {
     var d = Math.max(0, daysBetween(new Date(), iso));
@@ -297,7 +300,7 @@
   function packCard() {
     var d = S.data, h = S.t.home, a = d.package && d.package.active;
     if (!a) return '';
-    var until = a.expires_at ? '<span class="soft">' + esc(tx(h.packUntil, { date: dayMonth(a.expires_at, true) })) + '</span>' : '';
+    var until = a.expires_at ? '<span class="soft">' + esc(tx(h.packUntil, { date: fullDate(a.expires_at) })) + '</span>' : '';
     var head = '<span class="fredoka" style="font-weight:600;font-size:18px">' + esc(tx(h.packTitle, { name: a.name })) + '</span>';
     if (a.washes_total == null) {
       return '<button class="blue-card pack-card" data-go="packs"><div class="row" style="align-items:baseline">' + head + '</div>' +
@@ -471,7 +474,7 @@
     var sub = size ? tx(p.sub, { dog: d.dog.name, size: p.size[size] }) : p.subNoSize;
     var top = '';
     if (active) {
-      var line = active.washes_total == null ? tx(p.activeUnl, { name: active.name, date: dayMonth(active.expires_at, true) })
+      var line = active.washes_total == null ? tx(p.activeUnl, { name: active.name, date: fullDate(active.expires_at) })
         : active.washes_left === 1 ? tx(p.activeLeft1, { name: active.name }) : tx(p.activeLeft, { name: active.name, n: active.washes_left });
       top = '<div class="blue-card tight"><span class="fredoka" style="font-weight:600;font-size:18px">' + esc(line) + '</span>' +
         '<span class="soft">' + esc(p.activeHint) + '</span></div>';
