@@ -6,15 +6,6 @@
 /contact  /dove-siamo  301!
 /about  /  301!
 /specialities  /lavaggio-cani-self-service  301!
-/en  /  301!
-/en/dog-wash  /lavaggio-cani-self-service  301!
-/en/dog-box  /boutique  301!
-/en/copia-di-dog-box  /boutique  301!
-/en/piano-alimentare  /boutique  301!
-/en/contact  /dove-siamo  301!
-/en/about  /  301!
-/en/specialities  /lavaggio-cani-self-service  301!
-/en/*  /  301!
 /de  /  301!
 /de/dog-wash  /lavaggio-cani-self-service  301!
 /de/dog-box  /boutique  301!
@@ -52,6 +43,14 @@
 /it/specialities  /lavaggio-cani-self-service  301!
 /it/*  /  301!
 
+# Old Looka English addresses -> new English pages
+/en/dog-box  /en/shop  301!
+/en/copia-di-dog-box  /en/shop  301!
+/en/piano-alimentare  /en/shop  301!
+/en/contact  /en/find-us  301!
+/en/about  /en/  301!
+/en/specialities  /en/dog-wash  301!
+
 # Clean addresses without .html
 /index.html  /  301!
 /lavaggio-cani-self-service.html  /lavaggio-cani-self-service  301!
@@ -67,3 +66,13 @@
 /instagram-piano  /  302!
 /anteprima-desktop.png  /  302!
 /anteprima-macchina.png  /  302!
+/privacy.html  /privacy  301!
+/en/index.html  /en/  301!
+/en/dog-wash.html  /en/dog-wash  301!
+/en/club.html  /en/club  301!
+/en/shop.html  /en/shop  301!
+/en/find-us.html  /en/find-us  301!
+/en/dog-wash-machine.html  /en/dog-wash-machine  301!
+/en/open-a-self-service-dog-wash.html  /en/open-a-self-service-dog-wash  301!
+/en/dog-wash-for-car-washes.html  /en/dog-wash-for-car-washes  301!
+/en/privacy.html  /en/privacy  301!

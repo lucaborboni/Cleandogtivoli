@@ -90,3 +90,9 @@ footer b{color:#fff}footer a{text-decoration:underline;text-underline-offset:3px
   .bar .p{background:var(--orange);color:#3A1F00;flex:1.7}.bar .w{background:#E7F8EE;color:#0E7A3F}.bar .c{background:var(--blue-soft);color:var(--blue)}
 }
 @media(max-width:520px){.brand{font-size:18px}.brand small{font-size:18px}.nav .wrap{padding:0 16px;gap:10px}.cta .btn{width:100%}body{font-size:17px}}
+
+.lang{font:700 13px 'Fredoka',sans-serif;border:1.5px solid rgba(11,21,51,.18);border-radius:999px;padding:5px 11px;color:#2A3EB1;flex:none;letter-spacing:.4px}
+.lang:hover{background:#2A3EB1;color:#fff;border-color:#2A3EB1}
+@media(max-width:920px){.nav .lang{margin-left:auto}.nav .lang~.btn{margin-left:0}}
+@media(max-width:1180px){.nav .tel{display:none}.nav .wrap{gap:18px}.links{gap:18px;font-size:14.5px}}
+@media(max-width:520px){.nav .wrap{gap:10px}.nav .lang{padding:4px 9px}.nav .btn{white-space:nowrap}.nav .btn.sm{padding-left:14px;padding-right:14px}.brand small{display:none}}
