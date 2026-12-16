@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Clean Dog Club - cavalierino per la cassa (A4 da piegare a metà)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Caveat+Brush&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+  @page { size: A4 landscape; margin: 0; }
+  .sheet { position: relative; width: 297mm; height: 210mm; overflow: hidden; background: #fff; }
+  .panel { position: absolute; left: 0; width: 297mm; height: 105mm; overflow: hidden; background: linear-gradient(150deg, var(--blue) 0%, var(--blue-deep) 100%); color: #fff; }
+  .panel.top { top: 0; transform: rotate(180deg); }
+  .panel.bottom { top: 105mm; }
+  .fold { position: absolute; left: 0; top: 105mm; width: 297mm; border-top: 0.3mm dashed rgba(255,255,255,0.55); z-index: 5; }
+  .bubble { background: rgba(255,255,255,0.08); border: 0.4mm solid rgba(255,255,255,0.2); }
+
+  .brand { left: 16mm; top: 10mm; display: flex; align-items: center; gap: 3mm; }
+  .brand img { width: 14mm; height: 14mm; border-radius: 50%; background: #fff; padding: 0.8mm; }
+  .brand .name { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 17pt; letter-spacing: 0.5pt; }
+  .brand .tag { font-family: 'Caveat Brush', cursive; font-size: 22pt; color: var(--orange); transform: rotate(-5deg) translateY(-0.6mm); }
+
+  .ask { left: 16mm; top: 29mm; font-family: 'Caveat Brush', cursive; font-size: 24pt; color: #DDE4FF; }
+  h1 { left: 16mm; top: 37mm; width: 190mm; margin: 0; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 50pt; line-height: 1; letter-spacing: -0.3pt; }
+  h1 em { font-style: normal; color: var(--orange); }
+  .chips { left: 16mm; top: 76mm; display: flex; gap: 3.5mm; }
+  .chip { display: flex; align-items: center; gap: 2.2mm; padding: 2.4mm 4.5mm; border-radius: 99mm; background: rgba(255,255,255,0.12); border: 0.4mm solid rgba(255,255,255,0.28); font-weight: 800; font-size: 11.5pt; white-space: nowrap; }
+  .chip b { font-family: 'Fredoka', sans-serif; font-weight: 700; color: #FFC27A; }
+  .chip .pawico { width: 5mm; fill: var(--orange); display: block; }
+
+  .qr { left: 214mm; top: 13mm; width: 66mm; padding: 4.5mm 4.5mm 3mm; background: #fff; border-radius: 7mm; border: 1.3mm solid var(--orange); text-align: center; transform: rotate(2.5deg); box-shadow: 0 2.5mm 0 rgba(11,21,51,0.3); }
+  .qr .cap { margin-top: 2mm; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 12.5pt; color: var(--blue); }
+  .dog { left: 187mm; top: 82mm; width: 29mm; }
+  .free { left: 196mm; top: 8mm; width: 25mm; height: 25mm; border-radius: 50%; background: var(--orange); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 14pt; line-height: 0.95; transform: rotate(-12deg); z-index: 3; box-shadow: 0 1.2mm 0 rgba(11,21,51,0.3); }
+  .free small { font-family: 'Caveat Brush', cursive; font-weight: 400; font-size: 12pt; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="panel top"></div>
+  <div class="panel bottom" id="face">
+    <div class="bubble" style="left:-12mm; top:66mm; width:40mm; height:40mm"></div>
+    <div class="bubble" style="left:170mm; top:-14mm; width:34mm; height:34mm"></div>
+    <div class="bubble" style="left:186mm; top:60mm; width:11mm; height:11mm"></div>
+    <div class="bubble" style="left:280mm; top:82mm; width:26mm; height:26mm"></div>
+
+    <div class="abs brand"><img src="icon-512.png" alt=""><span class="name">CLEAN DOG</span><span class="tag">Club</span></div>
+    <div class="abs ask">Prima di pagare…</div>
+    <h1 class="abs">Hai già <em>la tessera?</em></h1>
+    <div class="abs chips">
+      <div class="chip"><span class="pawico"></span><span><b>5 zampe</b> = lavaggio gratis</span></div>
+      <div class="chip"><span><b>100 punti</b> = buono da €5</span></div>
+      <div class="chip"><span><b>−50%</b> al tuo amico</span></div>
+    </div>
+
+    <div class="abs dog"></div>
+    <div class="abs free"><small>è</small>gratis</div>
+    <div class="abs qr"><div class="qrbox"></div><div class="cap">Inquadra e iscriviti</div></div>
+  </div>
+  <div class="fold"></div>
+</div>
+<script src="qrcode.js"></script>
+<script>document.querySelector('.panel.top').innerHTML = document.getElementById('face').innerHTML;</script>
+<script src="shared.js"></script>
+</body>
+</html>

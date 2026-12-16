@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Clean Dog Club - biglietti da dare ai clienti (10 per foglio A4)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Caveat+Brush&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+  @page { size: A4; margin: 0; }
+  .sheet { position: relative; width: 210mm; height: 297mm; background: #fff; padding: 11mm 20mm; display: grid; grid-template-columns: 85mm 85mm; grid-auto-rows: 55mm; gap: 0; }
+  .c { position: relative; width: 85mm; height: 55mm; overflow: hidden; outline: 0.2mm dashed #B9C0D4; color: #fff; }
+  .c.blue { background: linear-gradient(150deg, var(--blue) 0%, var(--blue-deep) 100%); }
+  .c.orange { background: var(--orange); color: var(--ink); }
+  .bubble { background: rgba(255,255,255,0.10); border: 0.3mm solid rgba(255,255,255,0.25); }
+  .brand { left: 5mm; top: 4.5mm; display: flex; align-items: center; gap: 1.6mm; }
+  .brand img { width: 7.5mm; height: 7.5mm; border-radius: 50%; background: #fff; padding: 0.4mm; }
+  .brand .name { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 9pt; letter-spacing: 0.3pt; }
+  .brand .tag { font-family: 'Caveat Brush', cursive; font-size: 12pt; color: var(--orange); transform: rotate(-5deg); }
+  .orange .brand .tag { color: #fff; }
+  .h { left: 5mm; top: 15.5mm; width: 46mm; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 14.5pt; line-height: 1.02; }
+  .h em { font-style: normal; color: var(--orange); }
+  .orange .h em { color: #fff; }
+  .stamps { left: 5mm; top: 33mm; display: flex; gap: 1.5mm; }
+  .stamp { width: 7mm; height: 7mm; background: var(--orange); }
+  .orange .stamp { background: var(--ink); }
+  .stamp .pawico { width: 62%; display: block; fill: var(--ink); }
+  .orange .stamp .pawico { fill: var(--orange); }
+  .stamp.gift { background: none; border: 0.35mm dashed #FFC27A; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 10pt; color: #FFC27A; }
+  .orange .stamp.gift { border-color: var(--ink); color: var(--ink); }
+  .eq { left: 5mm; top: 41.2mm; font-family: "Caveat Brush", cursive; font-size: 11.5pt; color: #FFC27A; }
+  .orange .eq { color: var(--ink); }
+  .url { left: 5mm; top: 48mm; font-weight: 800; font-size: 6.8pt; letter-spacing: 0.1pt; opacity: 0.95; }
+  .qr { left: 52.5mm; top: 6mm; width: 28mm; padding: 1.6mm 1.6mm 1mm; background: #fff; border-radius: 2.6mm; text-align: center; }
+  .qr .cap { margin-top: 0.6mm; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 6.4pt; color: var(--blue); }
+  .free { left: 56mm; top: 43.5mm; width: 21mm; text-align: center; font-family: 'Caveat Brush', cursive; font-size: 12pt; color: #FFC27A; transform: rotate(-4deg); }
+  .orange .free { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="sheet" id="sheet"></div>
+<template id="card">
+  <div class="bubble" style="left:-7mm; top:36mm; width:22mm; height:22mm"></div>
+  <div class="bubble" style="left:40mm; top:-6mm; width:13mm; height:13mm"></div>
+  <div class="abs brand"><img src="icon-512.png" alt=""><span class="name">CLEAN DOG</span><span class="tag">Club</span></div>
+  <div class="abs h">La tessera del tuo cane è <em>sul telefono</em></div>
+  <div class="abs stamps">
+    <div class="stamp"><span class="pawico"></span></div><div class="stamp"><span class="pawico"></span></div><div class="stamp"><span class="pawico"></span></div><div class="stamp"><span class="pawico"></span></div>
+    <div class="stamp gift">5</div>
+  </div>
+  <div class="abs eq">5 zampe = 1 lavaggio gratis</div>
+  <div class="abs url">club.cleandogtivoli.com</div>
+  <div class="abs qr"><div class="qrbox"></div><div class="cap">Inquadra e iscriviti</div></div>
+  <div class="abs free">è gratis!</div>
+</template>
+<script src="qrcode.js"></script>
+<script>
+  var t = document.getElementById('card').innerHTML, out = '';
+  for (var i = 0; i < 10; i++) out += '<div class="c ' + ((i + Math.floor(i / 2)) % 2 ? 'orange' : 'blue') + '">' + t + '</div>';
+  document.getElementById('sheet').innerHTML = out;
+</script>
+<script src="shared.js"></script>
+</body>
+</html>

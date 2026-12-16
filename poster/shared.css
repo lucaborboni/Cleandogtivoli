@@ -1,0 +1,11 @@
+/* Clean Dog Club · shop materials: shared look */
+:root { --blue: #2A3EB1; --blue-deep: #1E2E8C; --orange: #F7931E; --orange-soft: #FFE6CC; --brown: #6B3A00; --aqua: #D6EEF6; --ink: #0B1533; --muted: #5B6478; }
+* { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+html, body { margin: 0; padding: 0; }
+body { font-family: 'Nunito', sans-serif; color: var(--ink); }
+.fredoka { font-family: 'Fredoka', sans-serif; }
+.brush { font-family: 'Caveat Brush', cursive; }
+.abs { position: absolute; }
+.bubble { position: absolute; border-radius: 50%; }
+.qrbox svg { display: block; width: 100%; height: auto; }
+.stamp { border-radius: 50%; display: flex; align-items: center; justify-content: center; }
