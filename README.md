@@ -94,3 +94,5 @@ Customer login uses a one-time code sent by email. In Supabase → Authenticatio
 ## Poster
 
 `poster/` holds the A4 poster for the till (QR code to the customer app). `poster.html` is the source; open it in Chrome and print to PDF (A4, no margins, background graphics on) after changing a text.
+
+More shop materials in the same folder, printed the same way: `stazione-lavaggio.html` (A4 poster for the wash area), `cavalierino-cassa.html` (table tent for the till: A4 landscape, fold in half), `biglietti.html` (10 hand-out cards per A4 sheet, cut on the dashed lines). They share `shared.css` and `shared.js` (QR code and drawings). The numbers printed on them (5 paws, 100 points = 5 euro, 50% for a friend) are the Club rules of December 2026: reprint if the rules change.
