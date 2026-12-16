@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Clean Dog Club - volantino con l'app sul telefono e i vantaggi (A4)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&family=Caveat+Brush&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="shared.css">
+<style>
+  @page { size: A4; margin: 0; }
+  .sheet { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: linear-gradient(160deg, #2A3EB1 0%, #1B2A85 100%); color: #fff; }
+  .bubble { background: rgba(255,255,255,0.08); border: 0.4mm solid rgba(255,255,255,0.2); }
+  .brand { top: 10mm; left: 0; width: 210mm; display: flex; align-items: center; justify-content: center; gap: 3.5mm; }
+  .brand img { width: 17mm; height: 17mm; border-radius: 50%; background: #fff; padding: 0.9mm; }
+  .brand .name { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 22pt; letter-spacing: 0.6pt; }
+  .brand .tag { font-family: 'Caveat Brush', cursive; font-size: 28pt; color: var(--orange); transform: rotate(-5deg) translateY(-0.8mm); }
+  h1 { top: 32mm; left: 10mm; width: 190mm; margin: 0; text-align: center; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 41pt; line-height: 1.02; }
+  h1 em { font-style: normal; color: var(--orange); }
+  .lead { top: 65mm; left: 10mm; width: 190mm; margin: 0; text-align: center; font-family: 'Caveat Brush', cursive; font-size: 22pt; color: #DCE2FF; }
+
+  /* the phone, as on the website */
+  .phone { left: 13mm; top: 82mm; width: 80mm; background: var(--ink); border-radius: 11mm; padding: 3mm; box-shadow: 0 7mm 14mm rgba(0,0,0,0.35); transform: rotate(-4deg); }
+  .phone::before { content: ''; position: absolute; left: 50%; top: 5mm; width: 18mm; height: 3.6mm; margin-left: -9mm; border-radius: 2mm; background: var(--ink); z-index: 2; }
+  .screen { background: #F4F6FA; border-radius: 8.5mm; padding: 11mm 4.2mm 5mm; color: var(--ink); }
+  .hi { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 14.5pt; color: var(--blue); }
+  .sub { font-size: 8.6pt; font-weight: 700; color: var(--muted); margin: 0.6mm 0 3mm; }
+  .tess { background: linear-gradient(150deg, var(--blue) 0%, var(--blue-deep) 100%); color: #fff; border-radius: 5mm; padding: 3.6mm; }
+  .tess h4 { margin: 0 0 2.6mm; font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 10.5pt; display: flex; justify-content: space-between; }
+  .tess h4 span { color: #FFC27A; }
+  .tess .row { display: flex; gap: 1.6mm; }
+  .tess .row > span { flex: 1; aspect-ratio: 1; border-radius: 50%; background: var(--orange); display: flex; align-items: center; justify-content: center; }
+  .tess .row > span.off { background: rgba(255,255,255,0.16); }
+  .tess .row > span.gift { background: none; border: 0.45mm dashed #FFC27A; font-size: 10pt; }
+  .tess .pawico { width: 60%; display: block; fill: var(--ink); }
+  .tess .off .pawico { fill: rgba(255,255,255,0.35); }
+  .tess p { margin: 2.6mm 0 0; font-size: 8.4pt; font-weight: 800; color: #DCE2FF; }
+  .mini { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4mm; margin-top: 2.4mm; }
+  .mini div { background: #fff; border-radius: 4mm; padding: 2.8mm; font-size: 7.6pt; font-weight: 800; color: var(--muted); line-height: 1.2; box-shadow: 0 0.6mm 2mm rgba(11,21,51,0.07); }
+  .mini b { display: block; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 13.5pt; color: var(--blue); }
+  .mini .or b { color: #C9650A; }
+  .ping { left: 55mm; top: 76mm; width: 45mm; padding: 2.4mm 3.4mm; background: #fff; color: var(--ink); border-radius: 4mm 4mm 4mm 1mm; font-weight: 800; font-size: 8.6pt; line-height: 1.2; box-shadow: 0 2mm 5mm rgba(0,0,0,0.25); transform: rotate(5deg); z-index: 3; }
+  .ping b { display: block; font-family: 'Fredoka', sans-serif; color: var(--blue); font-size: 9.4pt; }
+
+  /* perks */
+  .perks { left: 106mm; top: 84mm; width: 92mm; display: flex; flex-direction: column; gap: 4mm; }
+  .perk { position: relative; background: rgba(255,255,255,0.10); border: 0.4mm solid rgba(255,255,255,0.22); border-radius: 5.5mm; padding: 3.6mm 4.5mm 3.8mm 19mm; }
+  .perk:nth-child(odd) { transform: rotate(1deg); }
+  .perk:nth-child(even) { transform: rotate(-1deg); }
+  .perk .ic { position: absolute; left: 3.6mm; top: 50%; width: 12mm; height: 12mm; margin-top: -6mm; border-radius: 50%; background: var(--orange); display: flex; align-items: center; justify-content: center; font-size: 15pt; }
+  .perk .ic .pawico { width: 60%; fill: var(--ink); display: block; }
+  .perk b { display: block; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 16pt; line-height: 1.08; color: #FFB35C; }
+  .perk span.d { display: block; margin-top: 0.8mm; font-weight: 700; font-size: 9.6pt; line-height: 1.25; color: #EEF1FF; }
+
+  .more { left: 13mm; top: 198mm; width: 136mm; display: flex; flex-wrap: wrap; justify-content: flex-start; align-items: center; gap: 2.4mm; }
+  .more .lab { font-family: 'Caveat Brush', cursive; font-size: 17pt; color: #FFC27A; margin-right: 1mm; }
+  .chip { padding: 1.7mm 4mm; border-radius: 99mm; background: #fff; color: var(--blue); font-weight: 800; font-size: 9.8pt; white-space: nowrap; }
+
+  /* foam with the QR */
+  .foam { left: 0; top: 226mm; width: 210mm; height: 71mm; background: #fff; }
+  .foam i { position: absolute; top: -8mm; height: 20mm; border-radius: 50%; background: #fff; }
+  .dog { left: 150mm; top: 190mm; width: 50mm; }
+  .dogpaw { top: 223.5mm; width: 14mm; height: 11mm; border-radius: 6mm 6mm 4mm 4mm; background: #fff; border: 1.2mm solid var(--blue); }
+  .qr { left: 13mm; top: 222mm; width: 50mm; padding: 3.4mm 3.4mm 2.2mm; background: #fff; border-radius: 5.5mm; border: 1.2mm solid var(--orange); box-shadow: 0 2mm 7mm rgba(11,21,51,0.18); text-align: center; z-index: 2; }
+  .qr .cap { margin-top: 1.6mm; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 10.5pt; color: var(--blue); }
+  .join { left: 71mm; top: 238mm; width: 126mm; color: var(--ink); }
+  .join .h { font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 21pt; line-height: 1.05; color: var(--blue); }
+  .join .h em { font-style: normal; color: var(--orange); }
+  .steps { margin-top: 3.4mm; display: flex; gap: 3mm; }
+  .st { flex: 1; display: flex; align-items: center; gap: 2mm; font-weight: 800; font-size: 9.4pt; line-height: 1.15; }
+  .st i { flex: none; width: 7.4mm; height: 7.4mm; border-radius: 50%; background: var(--orange); color: var(--ink); font-style: normal; font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 11pt; display: flex; align-items: center; justify-content: center; }
+  .foot { left: 0; bottom: 0; width: 210mm; height: 17mm; background: var(--ink); display: flex; align-items: center; justify-content: space-between; padding: 0 13mm; z-index: 3; }
+  .foot .url { font-family: 'Fredoka', sans-serif; font-weight: 600; font-size: 15pt; letter-spacing: 0.3pt; }
+  .foot .addr { font-weight: 700; font-size: 9.4pt; opacity: 0.9; }
+  .foot .free { background: var(--orange); color: var(--ink); font-family: 'Fredoka', sans-serif; font-weight: 700; font-size: 12pt; padding: 1mm 4.5mm; border-radius: 99mm; }
+</style>
+</head>
+<body>
+<div class="sheet">
+  <div class="bubble" style="left:-18mm; top:150mm; width:52mm; height:52mm"></div>
+  <div class="bubble" style="left:182mm; top:-10mm; width:42mm; height:42mm"></div>
+  <div class="bubble" style="left:190mm; top:70mm; width:12mm; height:12mm"></div>
+  <div class="bubble" style="left:8mm; top:22mm; width:10mm; height:10mm"></div>
+  <div class="bubble" style="left:96mm; top:182mm; width:8mm; height:8mm"></div>
+
+  <div class="abs brand"><img src="icon-512.png" alt=""><span class="name">CLEAN DOG</span><span class="tag">Club</span></div>
+  <h1 class="abs">La tessera del tuo cane<br>è <em>sul telefono</em></h1>
+  <p class="abs lead">Niente app da scaricare, niente carta da perdere</p>
+
+  <div class="abs phone">
+    <div class="screen">
+      <div class="hi">Ciao Maya! 🐶</div>
+      <div class="sub">Ultimo lavaggio: 2 settimane fa</div>
+      <div class="tess"><h4>Tessera lavaggi <span>3 di 5</span></h4>
+        <div class="row"><span><i class="pawico"></i></span><span><i class="pawico"></i></span><span><i class="pawico"></i></span><span class="off"><i class="pawico"></i></span><span class="off"><i class="pawico"></i></span><span class="gift">🎁</span></div>
+        <p>Ancora 2 lavaggi e il prossimo è gratis</p></div>
+      <div class="mini"><div><b>68</b>punti boutique</div><div class="or"><b>€5</b>buono a 100 punti</div></div>
+      <div class="mini"><div><b>Sab 10:30</b>prossimo lavaggio</div><div class="or"><b>12 gg</b>di crocchette rimaste</div></div>
+    </div>
+  </div>
+  <div class="abs ping"><b>Clean Dog Club</b>È quasi ora del bagno di Maya 🛁</div>
+
+  <div class="abs perks">
+    <div class="perk"><span class="ic"><i class="pawico"></i></span><b>5 zampe = 1 lavaggio gratis</b><span class="d">Una zampa a ogni lavaggio: il sesto lo offriamo noi.</span></div>
+    <div class="perk"><span class="ic">🦴</span><b>1 punto per ogni euro</b><span class="d">In boutique 100 punti diventano un buono da €5.</span></div>
+    <div class="perk"><span class="ic">💛</span><b>−50% al tuo amico</b><span class="d">Primo lavaggio a metà prezzo per lui, un premio per te.</span></div>
+    <div class="perk"><span class="ic">🔔</span><b>Ti avvisa lei</b><span class="d">Quando è ora del bagno o le crocchette stanno finendo.</span></div>
+  </div>
+
+  <div class="abs more"><span class="lab">E in più:</span><span class="chip">Prenoti la vasca</span><span class="chip">Ordini dalla boutique</span><span class="chip">Sfida del mese</span><span class="chip">Livelli Club e Ambassador</span></div>
+
+  <div class="abs foam">
+    <i style="left:-8mm; width:44mm"></i><i style="left:28mm; width:38mm; top:-6mm"></i><i style="left:58mm; width:46mm"></i>
+    <i style="left:96mm; width:38mm; top:-6mm"></i><i style="left:126mm; width:48mm"></i><i style="left:166mm; width:52mm; top:-7mm"></i>
+  </div>
+  <div class="abs dog"></div>
+  <div class="abs dogpaw" style="left:148mm"></div><div class="abs dogpaw" style="left:188mm"></div>
+
+  <div class="abs qr"><div class="qrbox"></div><div class="cap">Inquadra il codice</div></div>
+  <div class="abs join">
+    <div class="h">Iscriviti in un minuto. <em>È gratis.</em></div>
+    <div class="steps">
+      <div class="st"><i>1</i><span>Inquadra<br>il codice</span></div>
+      <div class="st"><i>2</i><span>Scrivi nome<br>e email</span></div>
+      <div class="st"><i>3</i><span>Aggiungi<br>il tuo cane</span></div>
+    </div>
+  </div>
+
+  <div class="abs foot"><span class="url">club.cleandogtivoli.com</span><span class="addr">Via Colsereno 51 · Tivoli</span><span class="free">È gratis</span></div>
+</div>
+<script src="qrcode.js"></script>
+<script src="shared.js"></script>
+</body>
+</html>
