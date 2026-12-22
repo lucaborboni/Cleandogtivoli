@@ -15,6 +15,11 @@
     X-Robots-Tag = "noindex, nofollow"
 
 [[headers]]
+  for = "/banco/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
   for = "/i18n/*"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"

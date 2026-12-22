@@ -22,6 +22,7 @@ Phone notifications (web push): a member taps "Attiva le notifiche" in the app, 
 | --- | --- |
 | `web/` | The site as served. Plain HTML, CSS and JavaScript: nothing to build. |
 | `web/js/app.js`, `web/js/staff.js` | Customer app and staff app. |
+| `web/banco/`, `web/js/counter.js` | Sign-up page for the tablet at the counter. |
 | `web/sw.js` | Service worker: shows the phone notifications and opens the app when one is tapped. |
 | `web/js/files.js` | Reads the product file (.xlsx, .csv), unpacks photo .zip files and shrinks photos, in the browser. |
 | `web/i18n/it.json`, `web/i18n/en.json` | All customer-facing text, one file per language. |
@@ -31,6 +32,7 @@ Phone notifications (web push): a member taps "Attiva le notifiche" in the app, 
 | `supabase/functions/product-photo/` | Edge function that stores a product photo sent by staff. |
 | `supabase/functions/push-send/` | Edge function that sends a new message to the member's phones. |
 | `supabase/functions/app-join/` | Edge function that creates a new customer's login (email and password, no code). |
+| `supabase/functions/app-pass/` | Edge function for the one-time passes: counter sign-up, its QR code, and the iPhone Home Screen login. Deploy with JWT verification off. |
 | `supabase/tests/` | Automated tests for the rules, one file per stage. |
 | `netlify.toml` | Hosting settings (publish folder `web`). |
 
@@ -47,6 +49,8 @@ Phone notifications (web push): a member taps "Attiva le notifiche" in the app, 
 - Shop: categories are Cibo, Snack, Masticativi, Cosmesi, Integratori, Accessori, Cura. The "all" view groups products by category and starts with the most ordered ones (the 6 products with the highest quantity in the orders of the last 90 days; the section is hidden until there are orders).
 - Staff app: the bookings tab has a day view and a week view (seven days from Monday, one call: `staff_agenda_week`); the catalogue tab can show the list of the products in the shop (`staff_products`).
 - Customer login: email and password. Sign-up goes through the `app-join` function, which creates the login already confirmed (at most 60 an hour, `join_allowed`). Forgotten password, or a member who joined before passwords existed: an email link opens the app on "choose your password". On iPhone the Home Screen app keeps its own login: the member uses the same email and password there.
+- Counter sign-up (`/banco/`, on the shop's tablet): name, dog, email. The `app-pass` function creates login and card and returns a one-time pass, shown as a QR code (`/#banco=...`). The customer's phone exchanges it for a login and asks for a password. A pass works once, for 10 minutes; only its SHA-256 is kept, in the login's `app_metadata`. The tablet never logs in and empties itself after each customer. Whoever signs up there gets the welcome points once (rule `counter_welcome_points`, 25; 0 turns them off), given by `counter_welcome`.
+- iPhone Home Screen app: from the install screen Safari leaves a one-time pass in a cookie. Since iOS 17.2 the installed app starts with a copy of the cookies and logs in with it; otherwise the member uses email and password.
 - Product photos are in the public storage bucket `products`; album photos are in the private bucket `album`, readable only by their owner.
 - Deleting an account from the app removes the member, the dog, the history, the photos and the login.
 

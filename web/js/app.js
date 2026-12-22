@@ -13,6 +13,8 @@
   // The "forgot password" link: read now, because the library clears the address as soon as it starts.
   var fromReset = /[#&]type=recovery/.test(location.hash);
   var badLink = /[#&]error(_code)?=/.test(location.hash);
+  // The QR code of the tablet at the counter: a pass that opens the new member's card, once.
+  var counterPass = (/[#&]banco=([0-9a-f.-]+)/.exec(location.hash) || [])[1] || '';
   var sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
   var root = document.getElementById('app');
   var LOGO = 'img/logo-176.png';
@@ -269,11 +271,52 @@
   }
   // Opened from that link.
   function newpass() {
-    var p = S.t.password;
-    return '<div class="screen loose"><div><h1 style="line-height:1.2">' + esc(p.newTitle) + '</h1><p class="sub big">' + esc(p.newSub) + '</p></div>' +
+    var p = S.t.password, mail = S.session ? S.session.user.email : '';
+    return '<div class="screen loose"><div><h1 style="line-height:1.2">' + esc(S.fromCounter ? p.counterTitle : p.newTitle) + '</h1><p class="sub big">' +
+      esc(S.fromCounter ? tx(p.counterSub, { email: mail }) : p.newSub) + '</p></div>' +
+      (S.fromCounter && S.data && S.data.points.balance > 0 ? '<p class="note orange">' + esc(tx(p.counterGift, { n: num(S.data.points.balance) })) + '</p>' : '') +
+      // The phone saves the password together with the email.
+      '<input type="email" autocomplete="username" value="' + esc(mail) + '" readonly hidden>' +
       pwField('n-pw', p.label, 'new-password') + errorNote() +
-      '<button class="btn cta big" data-act="new-password"' + (S.busy ? ' disabled' : '') + '>' + esc(p.save) + '</button></div>';
+      '<button class="btn cta big" data-act="new-password"' + (S.busy ? ' disabled' : '') + '>' + esc(p.save) + '</button>' +
+      (S.fromCounter ? '<button class="link grey" data-go="install">' + esc(p.skip) + '</button>' : '') + '</div>';
   }
+  // ---- one-time passes (app-pass function)
+  async function passCall(body, token) {
+    var h = { 'Content-Type': 'application/json', apikey: cfg.supabaseKey };
+    if (token) h.Authorization = 'Bearer ' + token;
+    var res = await fetch(cfg.supabaseUrl + '/functions/v1/app-pass', { method: 'POST', headers: h, body: JSON.stringify(body) });
+    return res.json();
+  }
+  // Logs in with a pass. A login already on this phone is replaced only if the pass is good.
+  async function usePass(pass) {
+    var r = await passCall({ action: 'redeem', pass: pass });
+    if (!r.ok) throw new Error(/^PASS_/.test(r.error || '') ? 'passBad' : 'generic');
+    var v = await sb.auth.verifyOtp({ token_hash: r.token_hash, type: 'magiclink' });
+    if (v.error) throw v.error;
+    S.session = kept = v.data.session;
+  }
+  // iPhone: the Home Screen app does not see Safari's login, but since iOS 17.2 it starts with a copy of its cookies.
+  // A one-time pass left in a cookie lets it log in by itself; on older phones the member types email and password.
+  var standalone = navigator.standalone === true;
+  function passCookie(value, seconds) {
+    document.cookie = 'cd_pass=' + value + '; path=/; max-age=' + seconds + '; samesite=strict' + (location.protocol === 'https:' ? '; secure' : '');
+  }
+  async function leavePass() {
+    if (navigator.standalone !== false || !S.session) return;   // only Safari on iPhone and iPad
+    try {
+      var cur = (await sb.auth.getSession()).data.session;
+      var r = await passCall({ action: 'handoff' }, cur && cur.access_token);
+      if (r.ok) passCookie(r.pass, r.minutes * 60);
+    } catch (e) { /* the member types the password instead */ }
+  }
+  async function takePass() {
+    var m = standalone && /(?:^|; )cd_pass=([0-9a-f.-]+)/.exec(document.cookie);
+    if (!m) return;
+    passCookie('', 0);
+    try { await usePass(m[1]); } catch (e) { /* the login screen follows */ }
+  }
+
   function hasPassword() { return !!(S.session && S.session.user.user_metadata && S.session.user.user_metadata.has_password); }
   // For a member who is logged in: choose or change the password.
   function passwordCard(sub) {
@@ -287,7 +330,7 @@
   function installPassword() {
     var p = S.t.password;
     if (!hasPassword() || S.pwSaved) return passwordCard(p.iphoneSet) + errorNote();
-    return '<p class="note aqua small">' + esc(p.iphoneNote) + '</p>';
+    return '<p class="note aqua small">' + esc(navigator.standalone === false ? p.iphoneAuto : p.iphoneNote) + '</p>';
   }
 
   function install() {
@@ -998,7 +1041,7 @@
     var packs = i.packages.map(function (p) { return p.washes ? tx(t.packN, { name: p.name, n: p.washes }) : tx(t.packU, { name: p.name, m: p.valid_months }); }).join('. ');
     var v = { paws: n('paws_for_free_wash'), fw: n('free_wash_valid_months'), pawm: n('paw_expiry_months'),
       rf: n('points_per_euro_friend'), rc: n('points_per_euro_club'), ra: n('points_per_euro_ambassador'),
-      vp: n('voucher_points'), va: e('voucher_amount'), vm: e('voucher_min_spend'), ptm: n('point_expiry_months'),
+      vp: n('voucher_points'), va: e('voucher_amount'), vm: e('voucher_min_spend'), ptm: n('point_expiry_months'), wp: Number(r.counter_welcome_points) ? tx(t.welcomePts, { n: n('counter_welcome_points') }) : '',
       fd: n('friend_first_wash_discount_pct'), frm: n('friend_reward_months'), fe: n('friend_points_euro'),
       f1: n('friends_for_free_wash'), f2: n('friends_for_club'), f3: n('friends_for_ambassador'),
       cp: n('challenge_reward_pct'), packs: packs, gap: n('promo_gap_days'), nd: n('expiry_notice_days') };
@@ -1064,6 +1107,8 @@
     S.busy = false;
     render();
     window.scrollTo(0, 0);
+    if (screen !== 'newpass') S.fromCounter = false;
+    if (screen === 'install' && S.data) leavePass();
     if (screen === 'book') loadBook();
     if (screen === 'home' || screen === 'offers') loadOffers(screen === 'home');
     if (screen === 'notes') loadNotes();
@@ -1238,6 +1283,7 @@
         await setPassword();
         // Whoever else was logged in to this account has to use the new password.
         await sb.auth.signOut({ scope: 'others' }).catch(function () {});
+        if (S.fromCounter && S.data) { go('install'); return; }
         await enter();
       });
     },
@@ -1451,9 +1497,24 @@
           recover().then(function (ok) { if (!ok && (S.data || S.session)) sessionLost(); });
         }, 0);
       });
+      if (counterPass) {
+        window.history.replaceState(null, '', location.pathname);
+        try { await usePass(counterPass); await refresh(); }
+        catch (e) {
+          counterPass = '';
+          // Reloaded or scanned twice by the member who is already in: just open the card.
+          if ((await sb.auth.getSession()).data.session) { /* goes on below */ }
+          else { go('forgot'); S.error = errText(e); render(); return; }
+        }
+      }
       var r = await sb.auth.getSession();
+      if (!r.data.session) { await takePass(); r = await sb.auth.getSession(); }
       S.session = r.data.session;
       if (S.session) kept = S.session;
+      if (S.session && counterPass) {
+        localStorage.removeItem('cd_signup'); S.form = {};
+        go('newpass'); S.fromCounter = true; render(); return;
+      }
       if (S.session && fromReset) go('newpass');
       else if (S.session) await enter();
       else if (badLink) { window.history.replaceState(null, '', location.pathname); go('forgot'); S.error = S.t.err.badLink; render(); }

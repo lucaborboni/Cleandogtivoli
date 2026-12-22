@@ -160,7 +160,8 @@
       "package_wash": "Wash from the package",
       "level_club": "You moved up to Club",
       "level_ambassador": "You moved up to Ambassador",
-      "challenge_done": "Challenge of the month completed"
+      "challenge_done": "Challenge of the month completed",
+      "points_welcome": "Welcome gift"
     }
   },
   "dog": {
@@ -258,7 +259,8 @@
     "BAD_PASSWORD": "Choose a password of at least 8 characters.",
     "BAD_EMAIL": "Enter a valid email address.",
     "EMAIL_TAKEN": "This email is already registered: log in with your password.",
-    "JOIN_BUSY": "Too many sign-ups right now. Try again shortly."
+    "JOIN_BUSY": "Too many sign-ups right now. Try again shortly.",
+    "passBad": "The code has expired or was already used. Enter your email and we'll send you a link to log in."
   },
   "book": {
     "title": "Book a wash",
@@ -634,7 +636,7 @@
       ],
       [
         "Points and vouchers",
-        "{rf} point per €1 in the boutique ({rc} Club, {ra} Ambassador). {vp} points = a {va} voucher, boutique only, on a spend of at least {vm}, one per purchase. Points last {ptm} months: the oldest are used first."
+        "{rf} point per €1 in the boutique ({rc} Club, {ra} Ambassador). {vp} points = a {va} voucher, boutique only, on a spend of at least {vm}, one per purchase. Points last {ptm} months: the oldest are used first.{wp}"
       ],
       [
         "Friends",
@@ -655,7 +657,8 @@
     ],
     "packN": "{name}: {n} washes, no expiry",
     "packU": "{name}: unlimited washes for {m} months",
-    "updated": "Updated on {date}"
+    "updated": "Updated on {date}",
+    "welcomePts": " Who signs up at the counter gets {n} welcome points."
   },
   "privacy": {
     "title": "Privacy and data",
@@ -706,6 +709,28 @@
     "cardSub": "Choose a password: you need it to log in on another phone.",
     "cardChange": "Enter a new password here if you want to change it.",
     "iphoneSet": "On iPhone the Home Screen app asks you to log in again. Choose a password here and use it there with your email.",
-    "iphoneNote": "On iPhone the Home Screen app asks you to log in again: use your email and password."
+    "iphoneNote": "On iPhone the Home Screen app asks you to log in again: use your email and password.",
+    "counterTitle": "Your card is ready",
+    "counterSub": "Choose a password for {email}: you need it to log in from another phone.",
+    "skip": "I'll do it later",
+    "iphoneAuto": "Add the app and open it straight away from the new icon. If it asks you to log in, use your email and password.",
+    "counterGift": "You already have {n} welcome points!"
+  },
+  "counter": {
+    "title": "Join the Clean Dog Club",
+    "sub": "It takes a few seconds. Then open the card on your phone.",
+    "haveCode": "I have a friend code",
+    "join": "Create my card",
+    "scanTitle": "Done! {dog}'s card is ready",
+    "scanSub": "Point your phone camera at the code: the card opens, already active.",
+    "qrAria": "QR code to scan with your phone",
+    "later": "No phone with you? You are already a member: later, open club.cleandogtivoli.com and tap the forgotten password link.",
+    "next": "New customer",
+    "takenTitle": "This email is already registered",
+    "takenSub": "Scan the code to open the app, then log in with your email and password.",
+    "doneTitle": "Card open on the phone",
+    "doneSub": "Welcome to the Club!",
+    "gift": "Sign up now: {n} points as a gift!",
+    "gifted": "{n} welcome points already on the card"
   }
 }

@@ -160,7 +160,8 @@
       "package_wash": "Lavaggio dal pacchetto",
       "level_club": "Sei salito a Club",
       "level_ambassador": "Sei salito ad Ambassador",
-      "challenge_done": "Sfida del mese completata"
+      "challenge_done": "Sfida del mese completata",
+      "points_welcome": "Regalo di benvenuto"
     }
   },
   "dog": {
@@ -258,7 +259,8 @@
     "BAD_PASSWORD": "Scegli una password di almeno 8 caratteri.",
     "BAD_EMAIL": "Scrivi un indirizzo email valido.",
     "EMAIL_TAKEN": "Questa email è già iscritta: entra con la tua password.",
-    "JOIN_BUSY": "Troppe iscrizioni in questo momento. Riprova tra poco."
+    "JOIN_BUSY": "Troppe iscrizioni in questo momento. Riprova tra poco.",
+    "passBad": "Il codice è scaduto o è già stato usato. Scrivi la tua email: ti mandiamo un link per entrare."
   },
   "book": {
     "title": "Prenota un lavaggio",
@@ -634,7 +636,7 @@
       ],
       [
         "Punti e buoni",
-        "{rf} punto per €1 in boutique ({rc} Club, {ra} Ambassador). {vp} punti = buono da {va}, solo in boutique, su una spesa di almeno {vm}, uno per acquisto. I punti valgono {ptm} mesi: i più vecchi si usano per primi."
+        "{rf} punto per €1 in boutique ({rc} Club, {ra} Ambassador). {vp} punti = buono da {va}, solo in boutique, su una spesa di almeno {vm}, uno per acquisto. I punti valgono {ptm} mesi: i più vecchi si usano per primi.{wp}"
       ],
       [
         "Amici",
@@ -655,7 +657,8 @@
     ],
     "packN": "{name}: {n} lavaggi, senza scadenza",
     "packU": "{name}: lavaggi illimitati per {m} mesi",
-    "updated": "Aggiornato il {date}"
+    "updated": "Aggiornato il {date}",
+    "welcomePts": " Chi si iscrive al banco riceve {n} punti di benvenuto."
   },
   "privacy": {
     "title": "Privacy e dati",
@@ -706,6 +709,28 @@
     "cardSub": "Scegli una password: ti serve per entrare da un altro telefono.",
     "cardChange": "Scrivi qui una nuova password se vuoi cambiarla.",
     "iphoneSet": "Su iPhone l'app sulla schermata Home chiede di entrare di nuovo. Scegli qui una password e usala lì con la tua email.",
-    "iphoneNote": "Su iPhone l'app sulla schermata Home chiede di entrare di nuovo: usa la tua email e la tua password."
+    "iphoneNote": "Su iPhone l'app sulla schermata Home chiede di entrare di nuovo: usa la tua email e la tua password.",
+    "counterTitle": "La tua tessera è pronta",
+    "counterSub": "Scegli una password per {email}: ti serve per entrare da un altro telefono.",
+    "skip": "Lo faccio dopo",
+    "iphoneAuto": "Aggiungi l'app e aprila subito dalla nuova icona. Se ti chiede di entrare, usa la tua email e la tua password.",
+    "counterGift": "Hai già {n} punti di benvenuto!"
+  },
+  "counter": {
+    "title": "Entra nel Clean Dog Club",
+    "sub": "Bastano pochi secondi. Poi apri la tessera sul tuo telefono.",
+    "haveCode": "Ho un codice amico",
+    "join": "Crea la mia tessera",
+    "scanTitle": "Fatto! La tessera di {dog} è pronta",
+    "scanSub": "Inquadra il codice con la fotocamera del telefono: la tessera si apre già attiva.",
+    "qrAria": "Codice QR da inquadrare con il telefono",
+    "later": "Non hai il telefono con te? Sei già iscritto: più tardi apri club.cleandogtivoli.com e tocca «Password dimenticata o mai creata?».",
+    "next": "Nuovo cliente",
+    "takenTitle": "Questa email è già iscritta",
+    "takenSub": "Inquadra il codice per aprire l'app, poi entra con la tua email e la tua password.",
+    "doneTitle": "Tessera aperta sul telefono",
+    "doneSub": "Benvenuto nel Club!",
+    "gift": "Iscriviti adesso: {n} punti in regalo!",
+    "gifted": "{n} punti di benvenuto già sulla tessera"
   }
 }

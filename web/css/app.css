@@ -337,3 +337,13 @@ button.pack-card { width: 100%; border: none; text-align: left; font: inherit; c
 .mem-row .chev { font-size: 20px; color: var(--muted); }
 .mem-row .chip.orange { font-size: 11px; padding: 1px 8px; vertical-align: 1px; }
 .tabs button { min-width: 0; }
+
+/* ---- sign-up on the tablet at the counter */
+.counter .app, .counter .top { max-width: 720px; }
+.counter .page { padding-top: calc(96px + env(safe-area-inset-top)); }
+.counter .screen.loose { gap: 20px; animation: none; }
+.counter .field label { font-size: 15px; }
+.counter-qr { align-self: center; width: min(360px, 80vw); padding: 12px; }
+.counter-qr svg { display: block; width: 100%; height: auto; }
+@media (max-width: 520px) { .counter .grid2 { grid-template-columns: minmax(0, 1fr); } }
+.counter-gift { font-size: 17px; }
