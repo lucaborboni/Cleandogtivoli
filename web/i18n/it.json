@@ -28,25 +28,20 @@
     "marketing": "Voglio ricevere offerte e novità (facoltativo)",
     "needPrivacy": "Per entrare serve accettare l'informativa privacy.",
     "needName": "Scrivi il tuo nome.",
-    "needEmail": "Scrivi un indirizzo email valido: ti mandiamo lì il codice per entrare.",
+    "needEmail": "Scrivi un indirizzo email valido.",
     "needDog": "Scrivi il nome del tuo cane.",
     "join": "Entra nel Club",
     "have": "Hai già la tessera? Accedi",
-    "terms": "Regolamento del Club"
+    "terms": "Regolamento del Club",
+    "password": "Scegli una password (almeno 8 caratteri)"
   },
   "login": {
     "title": "Bentornato",
-    "sub": "Scrivi la tua email: ti mandiamo un codice per entrare. Niente password.",
-    "send": "Mandami il codice",
-    "sent": "Email inviata a {email}: scrivi qui il codice a 6 cifre che trovi nell'email.",
-    "codeLabel": "Codice ricevuto via email",
+    "sub": "Entra con la tua email e la tua password.",
+    "password": "Password",
     "enter": "Entra",
-    "again": "Non è arrivato? Invia di nuovo",
-    "new": "Non hai la tessera? Iscriviti",
-    "signupTitle": "Controlla la tua email",
-    "signupSub": "Scrivi qui il codice che ti abbiamo mandato: serve a confermare che l'indirizzo è tuo.",
-    "changeEmail": "Cambia email",
-    "havePass": "Ho un codice per l'app"
+    "forgot": "Password dimenticata o mai creata?",
+    "new": "Non hai la tessera? Iscriviti"
   },
   "install": {
     "title": "Metti Clean Dog sulla schermata Home",
@@ -228,10 +223,8 @@
   "err": {
     "generic": "Qualcosa non ha funzionato. Riprova tra poco.",
     "offline": "Sembra che manchi la connessione. Riprova.",
-    "code": "Codice non valido o scaduto. Controlla o fattene mandare un altro.",
-    "rate": "Hai chiesto troppi codici: aspetta qualche minuto e riprova.",
-    "wait": "Aspetta ancora qualche secondo prima di chiedere un altro codice.",
-    "noMember": "Non troviamo una tessera con questa email. Iscriviti qui sotto.",
+    "rate": "Troppi tentativi: aspetta qualche minuto e riprova.",
+    "wait": "Aspetta ancora qualche secondo e riprova.",
     "FRIEND_CODE_UNKNOWN": "Non troviamo questo codice amico: controllalo o lascialo vuoto.",
     "VOUCHER_NO_POINTS": "Per il buono servono {cost} punti.",
     "PRIVACY_REQUIRED": "Per entrare serve accettare l'informativa privacy.",
@@ -257,7 +250,15 @@
     "ALBUM_FULL": "Album pieno: elimina una foto per aggiungerne un'altra.",
     "BAD_VALUE": "Controlla i dati inseriti.",
     "session": "La sessione è scaduta: entra di nuovo con la tua email.",
-    "BAD_PASS": "Email o codice non validi, oppure il codice è scaduto. Creane uno nuovo dal browser dove sei già entrato."
+    "badLogin": "Email o password non corrette. Se non hai mai creato una password, tocca qui sotto.",
+    "needPassword": "Scrivi la tua password.",
+    "samePassword": "È uguale a quella di prima: scegline un'altra.",
+    "reauth": "Per sicurezza esci, tocca «Password dimenticata» e scegli la nuova password dal link.",
+    "badLink": "Il link non è valido o è scaduto. Fattene mandare un altro.",
+    "BAD_PASSWORD": "Scegli una password di almeno 8 caratteri.",
+    "BAD_EMAIL": "Scrivi un indirizzo email valido.",
+    "EMAIL_TAKEN": "Questa email è già iscritta: entra con la tua password.",
+    "JOIN_BUSY": "Troppe iscrizioni in questo momento. Riprova tra poco."
   },
   "book": {
     "title": "Prenota un lavaggio",
@@ -689,18 +690,22 @@
     "testTitle": "Notifiche attive",
     "testBody": "Da ora i messaggi del Clean Dog Club arrivano anche qui."
   },
-  "pass": {
-    "title": "Entra nell'app con un codice",
-    "sub": "Sull'iPhone l'app sulla schermata Home ha un suo accesso. Apri Clean Dog nel browser dove sei già entrato, vai su Il mio cane → «Metti sulla schermata Home» e crea il codice. Poi scrivilo qui.",
-    "email": "La tua email",
-    "code": "Codice a 6 cifre",
-    "enter": "Entra",
-    "mail": "Entra con l'email",
-    "new": "Non hai la tessera? Iscriviti",
-    "cardTitle": "Codice per entrare nell'app",
-    "cardSub": "Su iPhone l'app sulla schermata Home chiede di entrare di nuovo. Crea un codice qui, apri l'app dalla nuova icona, scegli «Ho un codice per l'app» e scrivilo con la tua email.",
-    "make": "Crea il codice",
-    "again": "Crea un nuovo codice",
-    "valid": "Vale {m} minuti e funziona una volta sola. Email: {email}"
+  "password": {
+    "label": "Nuova password (almeno 8 caratteri)",
+    "forgotTitle": "Crea una nuova password",
+    "forgotSub": "Scrivi la tua email: ti mandiamo un link per scegliere la password.",
+    "send": "Mandami il link",
+    "sendAgain": "Invia di nuovo",
+    "sent": "Se {email} è iscritta al Club, tra poco arriva un'email con il link. Controlla anche nello spam.",
+    "back": "Torna all'accesso",
+    "newTitle": "Scegli la tua password",
+    "newSub": "Da ora entri con la tua email e questa password.",
+    "save": "Salva la password",
+    "saved": "Password salvata.",
+    "cardTitle": "La tua password",
+    "cardSub": "Scegli una password: ti serve per entrare da un altro telefono.",
+    "cardChange": "Scrivi qui una nuova password se vuoi cambiarla.",
+    "iphoneSet": "Su iPhone l'app sulla schermata Home chiede di entrare di nuovo. Scegli qui una password e usala lì con la tua email.",
+    "iphoneNote": "Su iPhone l'app sulla schermata Home chiede di entrare di nuovo: usa la tua email e la tua password."
   }
 }

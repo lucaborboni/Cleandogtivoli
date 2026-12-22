@@ -10,6 +10,9 @@
   if (/[#&]access_token=/.test(location.hash)) {
     try { localStorage.removeItem('sb-' + cfg.supabaseUrl.split('//')[1].split('.')[0] + '-auth-token'); } catch (e) { /* storage not available */ }
   }
+  // The "forgot password" link: read now, because the library clears the address as soon as it starts.
+  var fromReset = /[#&]type=recovery/.test(location.hash);
+  var badLink = /[#&]error(_code)?=/.test(location.hash);
   var sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey);
   var root = document.getElementById('app');
   var LOGO = 'img/logo-176.png';
@@ -33,9 +36,9 @@
     photos: null, photoUrls: {}, photoUrlsAt: 0, photoCaption: '',
     dogEdit: null, delAsk: false, exported: false, copied: false, notice: '',
     form: loadForm(),    // sign-up form, kept until the card exists
-    email: '',           // address the code was sent to
-    codeFor: 'login',    // 'login' or 'signup'
-    code: '',
+    email: '',           // address typed in the login screens
+    pw: '',              // password being typed: never saved on the phone
+    pwSaved: false, resetSent: false,
     busy: false,
     error: '',
     needPrivacy: false,
@@ -89,8 +92,10 @@
     if (/failed to fetch|network|load failed/i.test(m)) return e.offline;
     if (/rate limit/i.test(m)) return e.rate;
     if (/security purposes|only request this after/i.test(m)) return e.wait;
-    if (/signups not allowed|user not found/i.test(m)) return e.noMember;
-    if (/expired|invalid|otp/i.test(m)) return e.code;
+    if (/invalid login credentials/i.test(m)) return e.badLogin;
+    if (/different from the old/i.test(m)) return e.samePassword;
+    if (/password should/i.test(m)) return e.BAD_PASSWORD;
+    if (/reauthentication/i.test(m)) return e.reauth;
     return e.generic;
   }
 
@@ -226,6 +231,7 @@
         ? '<div class="field"><label for="f-mail">' + esc(w.email) + '</label><input id="f-mail" type="email" value="' + esc(S.session.user.email || '') + '" disabled></div>'
         : field('f-mail', w.email, 'email', 'email', 'autocomplete="email" inputmode="email" autocapitalize="off"')) +
       field('f-phone', w.phone, 'phone', 'tel', 'autocomplete="tel" maxlength="20"') + '</div>' +
+      (signedIn ? '' : pwField('f-pw', w.password, 'new-password')) +
       '<div class="grid2">' + field('f-dog', w.dog, 'dog', 'text', 'maxlength="40"') +
       field('f-code', w.code, 'code', 'text', 'placeholder="' + esc(S.t.optional) + '" autocapitalize="characters" maxlength="12"') + '</div>' +
       '<div class="col" style="gap:4px">' + checkbox('privacy', w.privacy) + checkbox('marketing', w.marketing) + '</div>' +
@@ -241,44 +247,47 @@
     var l = S.t.login;
     return '<div class="screen loose"><div><h1 style="line-height:1.2">' + esc(l.title) + '</h1><p class="sub big">' + esc(l.sub) + '</p></div>' +
       '<div class="field"><label for="l-mail">Email</label><input id="l-mail" class="tall" type="email" data-model="email" value="' + esc(S.email) +
-      '" autocomplete="email" inputmode="email" autocapitalize="off"></div>' + errorNote() +
-      '<button class="btn primary big" data-act="send-login"' + (S.busy ? ' disabled' : '') + '>' + esc(l.send) + '</button>' +
-      '<button class="link" data-go="pass">' + esc(l.havePass) + '</button>' +
+      '" autocomplete="username" inputmode="email" autocapitalize="off"></div>' + pwField('l-pw', l.password, 'current-password') + errorNote() +
+      '<button class="btn primary big" data-act="log-in"' + (S.busy ? ' disabled' : '') + '>' + esc(l.enter) + '</button>' +
+      '<button class="link" data-go="forgot">' + esc(l.forgot) + '</button>' +
       '<button class="link grey" data-go="welcome">' + esc(l.new) + '</button></div>';
   }
 
-  // Login with the one-time code created in the browser where the member is already logged in.
-  function pass() {
-    var p = S.t.pass;
-    return '<div class="screen loose"><div><h1 style="line-height:1.2">' + esc(p.title) + '</h1><p class="sub">' + esc(p.sub) + '</p></div>' +
-      '<div class="field"><label for="p-mail">' + esc(p.email) + '</label><input id="p-mail" class="tall" type="email" data-model="email" value="' + esc(S.email) +
-      '" autocomplete="email" inputmode="email" autocapitalize="off"></div>' +
-      '<div class="field"><label for="p-code">' + esc(p.code) + '</label><input id="p-code" class="code" type="text" data-model="passCode" value="' + esc(S.passCode || '') +
-      '" inputmode="numeric" autocomplete="one-time-code" maxlength="7"></div>' + errorNote() +
-      '<button class="btn cta big" data-act="pass-enter"' + (S.busy ? ' disabled' : '') + '>' + esc(p.enter) + '</button>' +
-      '<button class="link" data-go="login">' + esc(p.mail) + '</button>' +
-      '<button class="link grey" data-go="welcome">' + esc(p.new) + '</button></div>';
+  function pwField(id, label, auto) {
+    return '<div class="field"><label for="' + id + '">' + esc(label) + '</label><input id="' + id + '" class="tall" type="password" data-model="pw" value="' +
+      esc(S.pw) + '" autocomplete="' + auto + '" autocapitalize="off" maxlength="72"></div>';
   }
-  function passCard() {
-    var p = S.t.pass, has = S.pass && S.pass.until > Date.now();
-    return '<div class="card"><span class="bold">' + esc(p.cardTitle) + '</span><span class="muted small">' + esc(p.cardSub) + '</span>' +
-      (has ? '<span class="friend-code" style="letter-spacing:6px;text-align:center">' + esc(S.pass.code.slice(0, 3) + ' ' + S.pass.code.slice(3)) + '</span>' +
-        '<span class="muted small">' + esc(tx(p.valid, { m: S.pass.minutes, email: S.data.member.email || (S.session && S.session.user.email) || '' })) + '</span>' : '') +
-      errorNote() +
-      '<button class="btn ' + (has ? 'soft' : 'primary') + '" data-act="pass-make"' + (S.busy ? ' disabled' : '') + '>' + esc(has ? p.again : p.make) + '</button></div>';
+  // Forgot password, or first time with a password: an email with a link to choose one.
+  function forgot() {
+    var p = S.t.password;
+    return '<div class="screen loose"><div><h1 style="line-height:1.2">' + esc(p.forgotTitle) + '</h1><p class="sub big">' + esc(p.forgotSub) + '</p></div>' +
+      (S.resetSent ? '<p class="note aqua" role="status">' + esc(tx(p.sent, { email: S.email })) + '</p>' : '') +
+      '<div class="field"><label for="g-mail">Email</label><input id="g-mail" class="tall" type="email" data-model="email" value="' + esc(S.email) +
+      '" autocomplete="email" inputmode="email" autocapitalize="off"></div>' + errorNote() +
+      '<button class="btn primary big" data-act="send-reset"' + (S.busy ? ' disabled' : '') + '>' + esc(S.resetSent ? p.sendAgain : p.send) + '</button>' +
+      '<button class="link" data-go="login">' + esc(p.back) + '</button></div>';
   }
-
-  function code() {
-    var l = S.t.login;
-    var signup = S.codeFor === 'signup';
-    return '<div class="screen loose"><div><h1 style="line-height:1.2">' + esc(signup ? l.signupTitle : l.title) + '</h1>' +
-      '<p class="sub big">' + esc(signup ? l.signupSub : l.sub) + '</p></div>' +
-      '<p class="note aqua">' + esc(tx(l.sent, { email: S.email })) + '</p>' +
-      '<div class="field"><label for="l-code">' + esc(l.codeLabel) + '</label><input id="l-code" class="code" type="text" data-model="code" value="' + esc(S.code) +
-      '" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></div>' + errorNote() +
-      '<button class="btn cta big" data-act="verify"' + (S.busy ? ' disabled' : '') + '>' + esc(l.enter) + '</button>' +
-      '<button class="link" data-act="resend"' + (S.busy ? ' disabled' : '') + '>' + esc(l.again) + '</button>' +
-      '<button class="link grey" data-go="' + (signup ? 'welcome' : 'login') + '">' + esc(l.changeEmail) + '</button></div>';
+  // Opened from that link.
+  function newpass() {
+    var p = S.t.password;
+    return '<div class="screen loose"><div><h1 style="line-height:1.2">' + esc(p.newTitle) + '</h1><p class="sub big">' + esc(p.newSub) + '</p></div>' +
+      pwField('n-pw', p.label, 'new-password') + errorNote() +
+      '<button class="btn cta big" data-act="new-password"' + (S.busy ? ' disabled' : '') + '>' + esc(p.save) + '</button></div>';
+  }
+  function hasPassword() { return !!(S.session && S.session.user.user_metadata && S.session.user.user_metadata.has_password); }
+  // For a member who is logged in: choose or change the password.
+  function passwordCard(sub) {
+    var p = S.t.password;
+    return '<div class="card"><span class="bold">' + esc(p.cardTitle) + '</span><span class="muted small">' + esc(sub || (hasPassword() ? p.cardChange : p.cardSub)) + '</span>' +
+      (S.pwSaved ? '<p class="note aqua small" role="status">' + esc(p.saved) + '</p>' : '') +
+      pwField('c-pw', p.label, 'new-password') +
+      '<button class="btn soft" data-act="save-password"' + (S.busy ? ' disabled' : '') + '>' + esc(p.save) + '</button></div>';
+  }
+  // On iPhone the Home Screen app has its own login, so the member needs the password there.
+  function installPassword() {
+    var p = S.t.password;
+    if (!hasPassword() || S.pwSaved) return passwordCard(p.iphoneSet) + errorNote();
+    return '<p class="note aqua small">' + esc(p.iphoneNote) + '</p>';
   }
 
   function install() {
@@ -290,7 +299,7 @@
       '<div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr));gap:8px">' +
       '<button data-os="iphone" aria-pressed="' + (S.os === 'iphone') + '">iPhone</button>' +
       '<button data-os="android" aria-pressed="' + (S.os === 'android') + '">Android</button></div>' +
-      '<div class="card steps">' + steps + '</div>' + (S.data && S.os === 'iphone' ? passCard() : '') +
+      '<div class="card steps">' + steps + '</div>' + (S.data && S.os === 'iphone' ? installPassword() : '') +
       '<div class="app-icon"><img src="' + LOGO + '" alt=""><span>Clean Dog</span></div>' +
       '<button class="btn cta big" data-go="home">' + esc(i.done) + '</button>' +
       '<button class="link grey" data-go="home">' + esc(i.later) + '</button></div>';
@@ -895,7 +904,7 @@
       '<button data-pref="channel" data-on="app" aria-pressed="' + (p.channel === 'app') + '">' + esc(t.chApp) + '</button>' +
       '<button data-pref="channel" data-on="email" aria-pressed="' + (p.channel === 'email') + '">' + esc(t.chMail) + '</button></div>' +
       '<span class="muted small">' + esc(p.channel === 'email' ? tx(t.hintMail, { email: p.email || '' }) : t.hintApp) + '</span></div>') +
-      errorNote() + '<p class="note aqua small">' + esc(t.promise) + '</p>' +
+      passwordCard() + errorNote() + '<p class="note aqua small">' + esc(t.promise) + '</p>' +
       '<button class="btn soft" data-go="info">' + esc(S.t.dog.links.info) + '</button></div>';
   }
 
@@ -1024,8 +1033,8 @@
   }
 
   var SCREENS = {
-    welcome: welcome, login: login, code: code, install: install, home: home, card: card, history: history, dog: dog,
-    pass: pass, book: book, packs: packs, shop: shop, basket: basket, levels: levels, offers: offers, friends: friends, notes: notes,
+    welcome: welcome, login: login, forgot: forgot, newpass: newpass, install: install, home: home, card: card, history: history, dog: dog,
+    book: book, packs: packs, shop: shop, basket: basket, levels: levels, offers: offers, friends: friends, notes: notes,
     settings: settings, album: album, info: info, terms: terms, privacy: privacy
   };
   var WITH_TABS = ['home', 'card', 'history', 'dog', 'book', 'packs', 'shop', 'basket', 'levels', 'offers', 'friends', 'notes',
@@ -1046,6 +1055,8 @@
     if (WITH_TABS.indexOf(screen) >= 0 && !S.data && PUBLIC.indexOf(screen) < 0) screen = 'welcome';
     if (screen !== 'dog') S.dogEdit = null;
     if (screen !== 'welcome' && PUBLIC.indexOf(screen) < 0) S.notice = '';
+    if (PUBLIC.indexOf(screen) < 0) S.pw = '';
+    S.pwSaved = false; S.resetSent = false;
     S.delAsk = false; S.exported = false; S.copied = false;
     S.fromDog = screen === 'install' && S.screen === 'dog';
     S.screen = screen;
@@ -1155,14 +1166,24 @@
     render();
   }
 
-  async function sendCode(create) {
-    var r = await sb.auth.signInWithOtp({ email: S.email, options: { shouldCreateUser: create, emailRedirectTo: location.origin + '/' } });
+  function goodEmail(v) { return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v); }
+  async function logIn() {
+    var r = await sb.auth.signInWithPassword({ email: S.email, password: S.pw });
     if (r.error) throw r.error;
+    S.session = r.data.session;
+    S.pw = '';
+    await enter();
+  }
+  async function setPassword() {
+    var r = await sb.auth.updateUser({ password: S.pw, data: { has_password: true } });
+    if (r.error) throw r.error;
+    if (S.session) S.session.user = r.data.user;
+    S.pw = '';
   }
 
   function clearMember() {
     S.session = null; S.data = null; S.history = null; S.email = ''; S.shop = null; S.bookData = null; S.cart = {}; saveCart();
-    S.offers = null; S.notes = null; S.prefs = null; S.photos = null; S.photoUrls = {}; S.dogEdit = null; S.delAsk = false; S.pass = null;
+    S.offers = null; S.notes = null; S.prefs = null; S.photos = null; S.photoUrls = {}; S.dogEdit = null; S.delAsk = false; S.pw = ''; S.pwSaved = false; S.resetSent = false;
   }
 
   var ACTIONS = {
@@ -1178,61 +1199,52 @@
       saveForm();
       S.needPrivacy = false;
       if (f.name.length < 2) { S.error = w.needName; return render(); }
-      if (!S.session && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(f.email)) { S.error = w.needEmail; return render(); }
+      if (!S.session && !goodEmail(f.email)) { S.error = w.needEmail; return render(); }
+      if (!S.session && S.pw.length < 8) { S.error = S.t.err.BAD_PASSWORD; return render(); }
       if (!f.dog) { S.error = w.needDog; return render(); }
       if (!f.privacy) { S.error = w.needPrivacy; return render(); }
       run(async function () {
         if (S.session) { await enter(); return; }
-        S.email = f.email; S.codeFor = 'signup'; S.code = '';
-        await sendCode(true);
-        S.screen = 'code';
-      });
-    },
-    'pass-make': function () {
-      run(async function () {
-        var r = await rpc('club_pass_create');
-        S.pass = { code: r.code, minutes: r.minutes, until: Date.now() + r.minutes * 60000 };
-      });
-    },
-    'pass-enter': function () {
-      S.email = (S.email || '').trim().toLowerCase();
-      var codeIn = (S.passCode || '').replace(/\D/g, '');
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(S.email)) { S.error = S.t.welcome.needEmail; return render(); }
-      if (codeIn.length !== 6) { S.error = S.t.err.BAD_PASS; return render(); }
-      run(async function () {
-        var res = await fetch(cfg.supabaseUrl + '/functions/v1/app-login', {
+        S.email = f.email;
+        var res = await fetch(cfg.supabaseUrl + '/functions/v1/app-join', {
           method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg.supabaseKey },
-          body: JSON.stringify({ email: S.email, code: codeIn })
+          body: JSON.stringify({ email: S.email, password: S.pw })
         });
         var out = await res.json().catch(function () { return {}; });
-        if (!out.ok || !out.token_hash) throw new Error(out.error === 'BAD_PASS' ? 'BAD_PASS' : 'generic');
-        var r = await sb.auth.verifyOtp({ token_hash: out.token_hash, type: 'magiclink' });
-        if (r.error) throw r.error;
-        S.session = r.data.session;
-        S.passCode = '';
-        await enter();
+        if (out.error === 'EMAIL_TAKEN') { S.pw = ''; S.screen = 'login'; }
+        if (!out.ok) throw new Error(out.error || 'generic');
+        await logIn();
       });
     },
-    'send-login': function () {
+    'log-in': function () {
       S.email = (S.email || '').trim().toLowerCase();
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(S.email)) { S.error = S.t.welcome.needEmail; return render(); }
+      if (!goodEmail(S.email)) { S.error = S.t.welcome.needEmail; return render(); }
+      if (!S.pw) { S.error = S.t.err.needPassword; return render(); }
+      run(logIn);
+    },
+    'send-reset': function () {
+      S.email = (S.email || '').trim().toLowerCase();
+      S.resetSent = false;
+      if (!goodEmail(S.email)) { S.error = S.t.welcome.needEmail; return render(); }
       run(async function () {
-        S.codeFor = 'login'; S.code = '';
-        await sendCode(false);
-        S.screen = 'code';
+        var r = await sb.auth.resetPasswordForEmail(S.email, { redirectTo: location.origin + '/' });
+        if (r.error) throw r.error;
+        S.resetSent = true;
       });
     },
-    resend: function () { run(function () { return sendCode(S.codeFor === 'signup'); }); },
-    verify: function () {
-      var token = (S.code || '').replace(/\D/g, '');
-      if (token.length < 6) { S.error = S.t.err.code; return render(); }
+    'new-password': function () {
+      if (S.pw.length < 8) { S.error = S.t.err.BAD_PASSWORD; return render(); }
       run(async function () {
-        var r = await sb.auth.verifyOtp({ email: S.email, token: token, type: 'email' });
-        if (r.error) throw r.error;
-        S.session = r.data.session;
-        S.code = '';
+        await setPassword();
+        // Whoever else was logged in to this account has to use the new password.
+        await sb.auth.signOut({ scope: 'others' }).catch(function () {});
         await enter();
       });
+    },
+    'save-password': function () {
+      S.pwSaved = false;
+      if (S.pw.length < 8) { S.error = S.t.err.BAD_PASSWORD; return render(); }
+      run(async function () { await setPassword(); S.pwSaved = true; });
     },
     'pick-day': function (el) { S.bkDay = el.dataset.day; S.bkSlot = null; S.error = ''; render(); },
     'pick-slot': function (el) { S.bkSlot = el.dataset.slot; S.error = ''; render(); },
@@ -1398,7 +1410,7 @@
   });
   root.addEventListener('keydown', function (ev) {
     if (ev.key !== 'Enter' || ev.target.tagName !== 'INPUT') return;
-    var act = { login: 'send-login', code: 'verify', welcome: 'join', pass: 'pass-enter' }[S.screen];
+    var act = { login: 'log-in', welcome: 'join', forgot: 'send-reset', newpass: 'new-password', settings: 'save-password', install: 'save-password' }[S.screen];
     if (act) { ev.preventDefault(); ACTIONS[act](); }
   });
 
@@ -1442,7 +1454,10 @@
       var r = await sb.auth.getSession();
       S.session = r.data.session;
       if (S.session) kept = S.session;
-      if (S.session) await enter(); else go('welcome');
+      if (S.session && fromReset) go('newpass');
+      else if (S.session) await enter();
+      else if (badLink) { window.history.replaceState(null, '', location.pathname); go('forgot'); S.error = S.t.err.badLink; render(); }
+      else go('welcome');
       // A tap on a phone notification opens the list of messages.
       if (new URLSearchParams(location.search).get('apri') === 'notes') {
         window.history.replaceState(null, '', location.pathname);

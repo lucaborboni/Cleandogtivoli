@@ -2,7 +2,7 @@
 
 Loyalty app for Clean Dog Tivoli. Two web apps on one database:
 
-- **Customer app** (`/`, Italian and English): sign-up with a one-time email code, club card with QR, paws, points, vouchers, activity history, wash bookings and packages, boutique shop with collect-in-store orders, food timer, levels, friend code, monthly challenge, offers, notifications, dog profile and photo album, info, club rules, privacy (download or delete your data).
+- **Customer app** (`/`, Italian and English): sign-up and login with email and password, club card with QR, paws, points, vouchers, activity history, wash bookings and packages, boutique shop with collect-in-store orders, food timer, levels, friend code, monthly challenge, offers, notifications, dog profile and photo album, info, club rules, privacy (download or delete your data).
 - **Staff app** (`/staff/`, Italian): PIN login, scan the card (or search by mobile), record wash coins and boutique spend, apply a voucher, undo; bookings agenda; orders; product catalogue and offers; club rules (owner only).
 
 The app never takes payment. All four stages of the specification are built:
@@ -30,7 +30,7 @@ Phone notifications (web push): a member taps "Attiva le notifiche" in the app, 
 | `supabase/migrations/` | The database: tables, club rules, and the functions the apps call. |
 | `supabase/functions/product-photo/` | Edge function that stores a product photo sent by staff. |
 | `supabase/functions/push-send/` | Edge function that sends a new message to the member's phones. |
-| `supabase/functions/app-login/` | Edge function that logs a member in with a one-time code (app on the Home Screen). |
+| `supabase/functions/app-join/` | Edge function that creates a new customer's login (email and password, no code). |
 | `supabase/tests/` | Automated tests for the rules, one file per stage. |
 | `netlify.toml` | Hosting settings (publish folder `web`). |
 
@@ -46,7 +46,7 @@ Phone notifications (web push): a member taps "Attiva le notifiche" in the app, 
 - Till messages: each confirmed visit writes messages for the customer (visit, package activated or used, voucher, free wash); they belong to the operation, so an undo removes them and leaves one message about the correction.
 - Shop: categories are Cibo, Snack, Masticativi, Cosmesi, Integratori, Accessori, Cura. The "all" view groups products by category and starts with the most ordered ones (the 6 products with the highest quantity in the orders of the last 90 days; the section is hidden until there are orders).
 - Staff app: the bookings tab has a day view and a week view (seven days from Monday, one call: `staff_agenda_week`); the catalogue tab can show the list of the products in the shop (`staff_products`).
-- Login inside the Home Screen app: on iPhone that app keeps its own login and cannot open the email link. A logged-in member creates a 6-digit code (`club_pass_create`, 10 minutes, 5 tries, single use, only its hash is stored); the `app-login` function checks it and returns a login token.
+- Customer login: email and password. Sign-up goes through the `app-join` function, which creates the login already confirmed (at most 60 an hour, `join_allowed`). Forgotten password, or a member who joined before passwords existed: an email link opens the app on "choose your password". On iPhone the Home Screen app keeps its own login: the member uses the same email and password there.
 - Product photos are in the public storage bucket `products`; album photos are in the private bucket `album`, readable only by their owner.
 - Deleting an account from the app removes the member, the dog, the history, the photos and the login.
 
@@ -77,11 +77,11 @@ Paste one file from `supabase/tests/` into the Supabase SQL editor and run it; r
 
 Netlify project `cleandog-club`, publish folder `web`, no build command. Live at https://club.cleandogtivoli.com (staff app at `/staff/`).
 
-## Email codes (Supabase dashboard)
+## Login emails (Supabase dashboard)
 
-Customer login uses a one-time code sent by email. In Supabase → Authentication:
+The only login email is the "forgot password" link. In Supabase → Authentication:
 
-- Login emails go out through Resend (custom SMTP in Supabase: host smtp.resend.com, port 465, user resend; the key is kept in Supabase only), from club@cleandogtivoli.com. The "Magic link or OTP" and "Confirm sign up" templates carry the 6-digit code `{{ .Token }}`; email OTP length is 6. DNS for the sender (DKIM and SPF records) is managed where the domain is registered.
+- Login emails go out through Resend (custom SMTP in Supabase: host smtp.resend.com, port 465, user resend; the key is kept in Supabase only), from club@cleandogtivoli.com. The "Reset password" template must keep the link `{{ .ConfirmationURL }}`. DNS for the sender (DKIM and SPF records) is managed where the domain is registered.
 - URL configuration → Site URL: the app's address.
 - Before real customers: set a custom SMTP sender. Supabase's built-in sender only delivers to the project's own team and only a few emails per hour.
 

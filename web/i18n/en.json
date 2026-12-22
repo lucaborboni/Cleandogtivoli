@@ -28,25 +28,20 @@
     "marketing": "I want to receive offers and news (optional)",
     "needPrivacy": "To join you need to accept the privacy notice.",
     "needName": "Enter your name.",
-    "needEmail": "Enter a valid email address: we send your login code there.",
+    "needEmail": "Enter a valid email address.",
     "needDog": "Enter your dog's name.",
     "join": "Join the Club",
     "have": "Already have a card? Log in",
-    "terms": "Club terms"
+    "terms": "Club terms",
+    "password": "Choose a password (at least 8 characters)"
   },
   "login": {
     "title": "Welcome back",
-    "sub": "Enter your email and we'll send you a code to log in. No password.",
-    "send": "Send me the code",
-    "sent": "Email sent to {email}: enter the 6-digit code from the email here.",
-    "codeLabel": "Code from the email",
+    "sub": "Log in with your email and password.",
+    "password": "Password",
     "enter": "Log in",
-    "again": "Didn't get it? Send again",
-    "new": "No card yet? Sign up",
-    "signupTitle": "Check your email",
-    "signupSub": "Enter the code we sent you: it confirms the address is yours.",
-    "changeEmail": "Change email",
-    "havePass": "I have a code for the app"
+    "forgot": "Forgot your password, or never set one?",
+    "new": "No card yet? Sign up"
   },
   "install": {
     "title": "Add Clean Dog to your Home screen",
@@ -228,10 +223,8 @@
   "err": {
     "generic": "Something went wrong. Please try again shortly.",
     "offline": "You seem to be offline. Please try again.",
-    "code": "That code is wrong or has expired. Check it or ask for a new one.",
-    "rate": "Too many codes requested: wait a few minutes and try again.",
-    "wait": "Wait a few more seconds before asking for another code.",
-    "noMember": "We can't find a card with this email. Sign up below.",
+    "rate": "Too many attempts: wait a few minutes and try again.",
+    "wait": "Wait a few more seconds and try again.",
     "FRIEND_CODE_UNKNOWN": "We can't find this friend code: check it or leave it empty.",
     "VOUCHER_NO_POINTS": "You need {cost} points for the voucher.",
     "PRIVACY_REQUIRED": "To join you need to accept the privacy notice.",
@@ -257,7 +250,15 @@
     "ALBUM_FULL": "The album is full: delete a photo to add another.",
     "BAD_VALUE": "Check the details you entered.",
     "session": "Your session has expired: please sign in again with your email.",
-    "BAD_PASS": "Email or code not valid, or the code has expired. Create a new one in the browser where you are signed in."
+    "badLogin": "Wrong email or password. If you never set a password, tap below.",
+    "needPassword": "Enter your password.",
+    "samePassword": "That is the same as your old password: choose another.",
+    "reauth": "For security, log out, tap “Forgot your password” and choose the new password from the link.",
+    "badLink": "This link is not valid or has expired. Ask for a new one.",
+    "BAD_PASSWORD": "Choose a password of at least 8 characters.",
+    "BAD_EMAIL": "Enter a valid email address.",
+    "EMAIL_TAKEN": "This email is already registered: log in with your password.",
+    "JOIN_BUSY": "Too many sign-ups right now. Try again shortly."
   },
   "book": {
     "title": "Book a wash",
@@ -689,18 +690,22 @@
     "testTitle": "Notifications are on",
     "testBody": "From now on the Clean Dog Club messages arrive here too."
   },
-  "pass": {
-    "title": "Sign in to the app with a code",
-    "sub": "On iPhone the Home Screen app has its own sign-in. Open Clean Dog in the browser where you are already signed in, go to My dog → \"Add to Home Screen\" and create the code. Then type it here.",
-    "email": "Your email",
-    "code": "6-digit code",
-    "enter": "Sign in",
-    "mail": "Sign in with email",
-    "new": "No card yet? Join",
-    "cardTitle": "Code to sign in to the app",
-    "cardSub": "On iPhone the Home Screen app asks you to sign in again. Create a code here, open the app from the new icon, choose \"I have a code for the app\" and type it with your email.",
-    "make": "Create the code",
-    "again": "Create a new code",
-    "valid": "Valid for {m} minutes, works once. Email: {email}"
+  "password": {
+    "label": "New password (at least 8 characters)",
+    "forgotTitle": "Set a new password",
+    "forgotSub": "Enter your email and we'll send you a link to choose your password.",
+    "send": "Send me the link",
+    "sendAgain": "Send again",
+    "sent": "If {email} is in the Club, an email with the link will arrive shortly. Check your spam folder too.",
+    "back": "Back to login",
+    "newTitle": "Choose your password",
+    "newSub": "From now on you log in with your email and this password.",
+    "save": "Save password",
+    "saved": "Password saved.",
+    "cardTitle": "Your password",
+    "cardSub": "Choose a password: you need it to log in on another phone.",
+    "cardChange": "Enter a new password here if you want to change it.",
+    "iphoneSet": "On iPhone the Home Screen app asks you to log in again. Choose a password here and use it there with your email.",
+    "iphoneNote": "On iPhone the Home Screen app asks you to log in again: use your email and password."
   }
 }
