@@ -154,6 +154,7 @@ article{min-width:0}.uc,.pick{max-width:100%}.pick a{min-width:0;overflow-wrap:a
 <script>
 function pickU(u){document.querySelectorAll('.ub').forEach(function(b){b.classList.toggle('on',b.dataset.u==u)});document.querySelectorAll('.up').forEach(function(p){p.classList.toggle('on',p.id=='u-'+u)})}
 document.querySelectorAll('.ub,.pick a').forEach(function(b){b.addEventListener('click',function(){pickU(b.dataset.u)})});
+function hashU(){var h=location.hash.match(/^#u-(auto|fuel|lav|camp|pet)$/);if(h){pickU(h[1]);document.getElementById('top5').scrollIntoView()}}hashU();window.addEventListener('hashchange',hashU);
 </script>
 </body>
 </html>
