@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clean Dog · Cruscotto</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B1533">
+<link rel="icon" href="../img/staff-icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/dashboard.css">
+</head>
+<body>
+<div id="gate" class="gate" hidden><h1>Cruscotto Clean Dog</h1><p id="gateMsg">Per aprire il cruscotto serve un turno aperto nell'app staff.</p><a class="btn primary" href="./">Apri l'app staff</a></div>
+
+<div id="app" hidden>
+<div class="bar"><div class="wrap">
+  <a class="brand" href="./" title="Torna all'app staff"><img src="../img/logo-176.png" alt=""><div><b>Clean<i>Dog</i> Tivoli</b><small id="asof"></small></div></a>
+  <div class="seg nav" id="nav"><button data-v="dash" class="on">Cruscotto</button><button data-v="sales">Vendite</button><button data-v="cust">Clienti</button></div>
+  <button class="btn cta" id="newSale">+ Nuova vendita</button>
+</div></div>
+
+<div class="wrap">
+  <!-- ============ dashboard ============ -->
+  <div id="v-dash">
+    <div id="dashEmpty" class="card empty" style="margin-top:18px" hidden><h3>Il registro è vuoto</h3><p>Aggiungi la prima vendita con il pulsante arancione, oppure carica lo storico dal file Excel.</p><button class="btn" data-act="import">Carica dal file Excel</button></div>
+    <div id="dashBody">
+    <div class="subbar"><div class="seg" id="segM"><button data-v="0" class="on">Incasso</button><button data-v="1">Margine</button></div><div class="seg" id="segP"></div></div>
+    <section class="hero" id="hero"></section>
+    <div class="grid" id="kpis"></div>
+    <div class="grid"><div class="card"><h3 id="mTitle"></h3><p class="hint">Le barre sono il mese. La riga scura su ogni barra è lo stesso mese dell'anno prima (per il mese in corso, fino allo stesso giorno). Passa sopra per il dettaglio.</p><div id="chMonthly"></div></div></div>
+    <div class="grid">
+      <div class="card c6"><h3 id="pTitle"></h3><p class="hint" id="pHint"></p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><div class="seg" id="segV"><button data-v="m" class="on">Questo mese</button><button data-v="y">Quest'anno</button></div><div class="seg" id="segPM"><button data-v="0" class="on">Incasso</button><button data-v="1">Margine</button></div><div class="seg" id="segL"><button data-v="0" class="on">Totale</button><button data-v="1">Dog Wash</button><button data-v="2">Shop</button></div></div>
+        <div class="legend" id="pLegend"></div><div id="chPace"></div></div>
+      <div class="card c6"><h3>Da dove arrivano i soldi</h3><p class="hint" id="mixHint"></p><div id="mix"></div></div>
+      <div class="card c6"><h3>I giorni migliori della settimana</h3><p class="hint" id="wdHint"></p><div id="chWd"></div></div>
+      <div class="card c6"><div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h3 style="margin-right:auto">I più venduti <span style="color:var(--muted);font-weight:500;font-size:14px">· dall'apertura</span></h3>
+        <div class="seg" id="segT"><button data-v="Dog Wash" class="on">Dog Wash</button><button data-v="Shop">Shop</button></div></div>
+        <p class="hint">In ordine di incasso. La barra segue il selettore Incasso / Margine in alto.</p><div id="prods"></div></div>
+    </div>
+    <h2 class="sec">Spinta marketing</h2><p class="secp">Cosa dicono i numeri sul da farsi. Ogni scheda è calcolata dal registro delle vendite.</p>
+    <div class="acts" id="acts"></div>
+    <div class="grid" id="custK"></div>
+    <div class="grid">
+      <div class="card c6"><h3>Nuovi clienti ogni mese</h3><p class="hint">Primo acquisto registrato con quel nome.</p><div id="chNew"></div></div>
+      <div class="card c6"><h3>Quanto spesso tornano</h3><p class="hint">Numero di giorni diversi in cui ogni cliente ha comprato.</p><div id="vis"></div></div>
+    </div>
+    <div class="grid" id="lists">
+      <div class="card c6"><div style="display:flex;align-items:center"><h3 style="margin-right:auto">Da riconquistare</h3><button class="btn" id="hideBtn">Nascondi i nomi</button></div>
+        <p class="hint">Clienti abituali (3 o più visite) che non si vedono da almeno 90 giorni, dal più importante.</p><div class="tw" id="lapsed"></div></div>
+      <div class="card c6"><h3>I tuoi VIP</h3><p class="hint">I clienti che hanno speso di più dall'apertura.</p><div class="tw" id="vip"></div></div>
+    </div>
+    </div>
+  </div>
+
+  <!-- ============ sales ============ -->
+  <div id="v-sales" hidden>
+    <div class="card" style="margin-top:18px">
+      <div class="tools"><input class="in grow" id="sq" type="search" placeholder="Cerca cliente, prodotto o nota…" aria-label="Cerca nelle vendite">
+        <select class="in" id="sk" style="width:auto" aria-label="Tipo"><option value="">Tutti i tipi</option></select>
+        <input class="in" id="sm" type="month" style="width:auto" aria-label="Mese">
+        <button class="btn" id="sClear">Togli i filtri</button></div>
+      <p class="hint" id="sInfo"></p>
+      <div class="tw"><table><thead><tr><th>Data</th><th>Cliente</th><th>Tipo</th><th>Prodotto</th><th class="r">Q.tà</th><th class="r">Incasso</th><th class="r">Margine</th><th>Busta</th><th>Nota</th></tr></thead><tbody id="sBody" class="click"></tbody></table></div>
+      <p style="text-align:center;margin:14px 0 0"><button class="btn" id="sMore">Mostra altre 100</button></p>
+    </div>
+  </div>
+
+  <!-- ============ customers ============ -->
+  <div id="v-cust" hidden>
+    <div class="card" style="margin-top:18px">
+      <div class="tools"><input class="in grow" id="cq" type="search" placeholder="Cerca per nome, cane o telefono…" aria-label="Cerca nei clienti">
+        <select class="in" id="cs" style="width:auto" aria-label="Ordine"><option value="rev">Chi ha speso di più</option><option value="last">Ultima visita</option><option value="name">Nome</option><option value="visits">Numero di visite</option></select>
+        <button class="btn" id="newCust">+ Nuovo cliente</button></div>
+      <p class="hint" id="cInfo"></p>
+      <div class="tw"><table><thead><tr><th>Cliente</th><th>Cane</th><th>Telefono</th><th>Prima visita</th><th>Ultima visita</th><th class="r">Visite</th><th class="r">Speso</th></tr></thead><tbody id="cBody" class="click"></tbody></table></div>
+      <p style="text-align:center;margin:14px 0 0"><button class="btn" id="cMore">Mostra altri 100</button></p>
+    </div>
+  </div>
+  <footer><span id="foot"></span> <button class="btn" data-act="import" id="importBtn" hidden>Carica dal file Excel</button></footer>
+</div>
+</div>
+
+<!-- sale -->
+<dialog id="dSale"><form method="dialog" id="fSale" autocomplete="off">
+  <div class="dh"><h3 id="dSaleT">Nuova vendita</h3><button class="x" type="button" data-close aria-label="Chiudi">×</button></div>
+  <div class="db">
+    <label>Data<input class="in" type="date" name="date" required></label>
+    <label>Tipo<select class="in" name="kind" required></select></label>
+    <label class="full">Cliente<input class="in" name="customer" list="dlCust" placeholder="Nome e cognome, come lo scrivi di solito"></label>
+    <label class="full">Prodotto o servizio<input class="in" name="product" list="dlProd" placeholder="Es. Spot - Medio"></label>
+    <label>Quantità<input class="in" name="qty" inputmode="decimal" value="1"></label>
+    <label>Busta<select class="in" name="bag"><option value="">–</option><option value="true">Sì</option><option value="false">No</option></select></label>
+    <label>Incasso (€)<input class="in" name="revenue" inputmode="decimal" required placeholder="0,00"></label>
+    <label>Margine (€)<input class="in" name="margin" inputmode="decimal" placeholder="0,00"></label>
+    <label>Telefono<input class="in" name="phone" inputmode="tel"></label>
+    <label>Nota<input class="in" name="note" placeholder="Es. bancomat"></label>
+  </div>
+  <p class="hint" id="saleHint" style="padding:0 22px;margin:0"></p>
+  <p class="err" id="saleErr" role="alert"></p>
+  <div class="df"><button class="btn danger sp" type="button" id="saleDel" hidden>Elimina</button><button class="btn" type="button" id="saleAgain">Salva e aggiungine un'altra</button><button class="btn primary" type="submit" id="saleSave">Salva</button></div>
+</form><datalist id="dlCust"></datalist><datalist id="dlProd"></datalist></dialog>
+
+<!-- customer -->
+<dialog id="dCust"><form method="dialog" id="fCust" autocomplete="off">
+  <div class="dh"><h3 id="dCustT">Cliente</h3><button class="x" type="button" data-close aria-label="Chiudi">×</button></div>
+  <div class="db">
+    <label>Nome<input class="in" name="first_name" required></label>
+    <label>Cognome<input class="in" name="last_name"></label>
+    <label>Telefono<input class="in" name="phone" inputmode="tel"></label>
+    <label>Email<input class="in" name="email" inputmode="email"></label>
+    <label>Nome del cane<input class="in" name="dog_name"></label>
+    <label>Taglia<select class="in" name="dog_size"><option value="">–</option><option>Piccolo</option><option>Medio</option><option>Grande</option></select></label>
+    <label class="full">Nota<textarea class="in" name="note"></textarea></label>
+  </div>
+  <p class="hint" id="custHint" style="padding:0 22px;margin:0 0 8px"></p>
+  <div class="mini-list" id="custSales" hidden></div>
+  <p class="err" id="custErr" role="alert"></p>
+  <div class="df"><button class="btn sp" type="button" id="custSale">+ Vendita a questo cliente</button><button class="btn primary" type="submit" id="custSave">Salva</button></div>
+</form></dialog>
+
+<!-- import -->
+<dialog id="dImp"><div class="dh"><h3>Carica dal file Excel</h3><button class="x" type="button" data-close aria-label="Chiudi">×</button></div>
+  <div class="db" style="grid-template-columns:1fr"><p style="margin:0">Scegli il file Excel del business plan (.xlsx). Leggo il foglio <b>Consuntivo</b> (vendite) e il foglio <b>Registo Clienti</b>.</p>
+    <input class="in" type="file" id="impFile" accept=".xlsx" style="padding:8px"></div>
+  <p class="note" id="impNote" hidden></p><p class="err" id="impErr" role="alert"></p>
+  <div class="df"><span class="sp hint" id="impProg" style="margin:0"></span><button class="btn danger" id="impGo" disabled>Sostituisci il registro</button></div></dialog>
+
+<div id="tip"></div><div id="toast"><span id="toastT"></span><button id="toastU" hidden>Annulla</button></div>
+<script src="../vendor/supabase.js"></script>
+<script src="../config.js"></script>
+<script src="../js/files.js"></script>
+<script src="../js/dashboard.js"></script>
+</body>
+</html>

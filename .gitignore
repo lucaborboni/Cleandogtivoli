@@ -15,3 +15,9 @@ DNS-per-Martina.txt
 # Tax and personal documents: never in the repository.
 temp_*.pdf
 WhatsApp Image*
+
+# Lead lists hold other people's data: never in the repository.
+leads/
+
+# Business dashboard holds customer names and sales: never in the repository.
+dashboard/

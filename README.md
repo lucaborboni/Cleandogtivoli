@@ -73,6 +73,17 @@ update public.staff set is_owner = true where name = 'Name';
 update public.staff_config set device_code_hash = extensions.crypt('new-device-code', extensions.gen_salt('bf')) where id = 1;
 ```
 
+## Business dashboard (sales ledger)
+
+`/staff/dashboard.html` is the shop's business dashboard, opened from the "Cruscotto" link in the staff app header. It uses the same shift token as the staff app, so a shift must be open first.
+
+- **Cruscotto**: month so far, revenue and margin by month against the year before, pace against last year and the best ever, product lines, weekdays, top sellers, marketing cards, customers to win back and VIPs. All of it is computed in the browser from the sales ledger.
+- **Vendite**: every sale, with search and filters. Add, correct or delete a sale (delete can be undone). Choosing a known product fills in price and margin from its last sale.
+- **Clienti**: everyone named on a sale, plus a card with phone, email, dog and notes. Renaming a customer to an existing name merges the two.
+- **Carica dal file Excel** (owner only, bottom of the page): replaces the whole ledger with the `Consuntivo` and `Registo Clienti` sheets of the business-plan workbook. Used once to load the history; after that sales are entered here, not in the workbook.
+
+Data lives in `ledger_sales` and `ledger_customers` (migration `stage12_sales_ledger`), reachable only through the `staff_ledger*` functions; every change is written to `audit_log` with the staff name.
+
 ## Rule tests
 
 Paste one file from `supabase/tests/` into the Supabase SQL editor and run it; repeat for each file. Each works inside a transaction that is rolled back, so it leaves no data. It ends with a line such as `ALL STAGE 4 TESTS PASSED`, or stops at the first rule that fails.

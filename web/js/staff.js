@@ -192,9 +192,9 @@
 
   // ------------------------------------------------------------------ screens
   function header() {
-    return '<div class="top staff"><img src="' + LOGO + '" alt="" style="flex:none;width:40px;height:40px;border-radius:50%;background:#fff">' +
+    return '<div class="top staff' + (S.token ? ' in' : '') + '"><img src="' + LOGO + '" alt="" style="flex:none;width:40px;height:40px;border-radius:50%;background:#fff">' +
       '<span class="brand-name">CLEAN DOG</span><span class="brand-tag">Staff</span><span class="grow"></span>' +
-      (S.token ? '<button class="top-btn underline" data-act="logout">' + esc(S.staffName) + ' · Esci</button>' : '') + '</div>';
+      (S.token ? '<a class="top-btn underline" href="dashboard.html" style="display:inline-flex;align-items:center;white-space:nowrap">Cruscotto</a><button class="top-btn underline" data-act="logout">' + esc(S.staffName) + ' · Esci</button>' : '') + '</div>';
   }
   function errorNote() { return S.error ? '<p class="note orange small" role="alert">' + esc(S.error) + '</p>' : ''; }
 
