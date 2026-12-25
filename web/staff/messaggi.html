@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clean Dog · Messaggi dal sito</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B1533">
+<link rel="icon" href="../img/staff-icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{height:100%}
+body{margin:0;font:400 16px/1.45 Nunito,system-ui,sans-serif;color:#0B1533;background:#F4F6FA;display:flex;flex-direction:column}
+h1,h2{font-family:Fredoka,sans-serif;margin:0}
+a{color:inherit}
+.bar{background:#0B1533;color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px;flex:none}
+.bar img{width:36px;height:36px;border-radius:50%;background:#fff}
+.bar b{font:600 18px Fredoka,sans-serif}.bar .sp{flex:1}
+.bar a.back{font-weight:700;text-decoration:underline;white-space:nowrap}
+.btn{border:0;border-radius:12px;padding:10px 14px;font:800 15px Nunito,sans-serif;cursor:pointer;background:#E9EDFB;color:#1B2A85;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn.primary{background:#F7931E;color:#3A1F00}.btn.wa{background:#25D366;color:#fff}.btn.danger{background:#FDE7E7;color:#A01919}
+.btn:disabled{opacity:.5}
+.gate{margin:auto;max-width:420px;padding:24px;text-align:center}
+.main{flex:1;min-height:0;display:grid;grid-template-columns:340px 1fr;max-width:1100px;width:100%;margin:0 auto}
+.list{overflow:auto;border-right:1px solid #E1E5EE;background:#fff}
+.list .tabs{display:flex;gap:6px;padding:10px;position:sticky;top:0;background:#fff;border-bottom:1px solid #E1E5EE}
+.list .tabs button{flex:1;border:1.5px solid #2A3EB1;background:#fff;color:#2A3EB1;border-radius:999px;padding:7px;font:800 14px Nunito,sans-serif;cursor:pointer}
+.list .tabs button.on{background:#2A3EB1;color:#fff}
+.row{display:block;width:100%;text-align:left;border:0;border-bottom:1px solid #EEF0F5;background:#fff;padding:12px 14px;cursor:pointer;font:inherit;color:inherit}
+.row.on{background:#E9EDFB}.row .top{display:flex;gap:8px;align-items:baseline}
+.row .nm{font-weight:800;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .tm{color:#5B6478;font-size:13px;white-space:nowrap}
+.row .tx{color:#5B6478;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .n{background:#F7931E;color:#3A1F00;border-radius:999px;font-weight:800;font-size:13px;padding:1px 8px}
+.row.unread .tx{color:#0B1533;font-weight:700}
+.empty{padding:28px 18px;color:#5B6478;text-align:center}
+.conv{display:flex;flex-direction:column;min-height:0;min-width:0}
+.conv .head{background:#fff;border-bottom:1px solid #E1E5EE;padding:12px 14px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.conv .head .who{flex:1;min-width:160px}.conv .head .who small{display:block;color:#5B6478;font-size:13.5px}
+.conv .head .backl{display:none}
+.msgs{flex:1;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:8px}
+.msgs p{margin:0;padding:9px 12px;border-radius:14px;max-width:80%;white-space:pre-wrap;overflow-wrap:anywhere}
+.msgs p small{display:block;font-size:12px;color:#5B6478;font-weight:600;margin-top:2px}
+.msgs .v{background:#fff;align-self:flex-start;border:1px solid #E1E5EE}
+.msgs .s{background:#FFE6CC;align-self:flex-end}
+.reply{display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #E1E5EE}
+.reply textarea{flex:1;min-width:0;resize:none;height:52px;border:1.5px solid #D5DAE5;border-radius:12px;padding:8px 12px;font:600 16px Nunito,sans-serif}
+.hint{font-size:13px;color:#5B6478;padding:0 14px 8px;background:#fff;margin:0}
+.err{color:#A01919;font-weight:700;padding:0 14px 8px;background:#fff;margin:0}
+@media(max-width:760px){.main{grid-template-columns:1fr}.main.open .list{display:none}.main:not(.open) .conv{display:none}.conv .head .backl{display:inline-flex}}
+</style>
+</head>
+<body>
+<div class="bar"><img src="../img/logo-176.png" alt=""><b>Messaggi dal sito</b><span class="sp"></span><a class="back" href="./">App staff</a></div>
+<div id="gate" class="gate" hidden><h1>Messaggi dal sito</h1><p id="gateMsg">Per leggere i messaggi serve un turno aperto nell'app staff.</p><a class="btn primary" href="./">Apri l'app staff</a></div>
+<div id="main" class="main" hidden>
+  <div class="list"><div class="tabs"><button id="tOpen" class="on">Da gestire</button><button id="tDone">Chiusi</button></div><div id="rows"></div></div>
+  <div class="conv" id="conv"><div class="empty" id="pick">Scegli un messaggio dalla lista.</div></div>
+</div>
+<script src="../vendor/supabase.js"></script>
+<script src="../config.js"></script>
+<script src="../js/messages.js"></script>
+</body>
+</html>

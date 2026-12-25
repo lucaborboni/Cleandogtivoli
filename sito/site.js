@@ -70,9 +70,46 @@
   function say(c,t,k){var e=document.createElement('p');e.className=c;e.textContent=t;if(k){var a=document.createElement('a');a.href=k=='c'?CLUB:P[k];a.textContent=k=='c'?T.book:T.more;e.appendChild(document.createElement('br'));e.appendChild(a)}m.appendChild(e);m.scrollTop=m.scrollHeight}
   function ans(q){say('a',q[2],q[3])}
   T.q.forEach(function(q){var b=document.createElement('button');b.type='button';b.textContent=q[0];b.onclick=function(){say('u',q[0]);ans(q)};p.querySelector('.cdq').appendChild(b)});
-  function tog(on){p.classList.toggle('on',on);ob.setAttribute('aria-expanded',on);if(on&&!m.children.length)say('a',T.hi)}
+  // ---- messages to the shop: saved in the staff app's inbox, answered by a person
+  var H={
+   it:{chip:'Scrivi a noi',intro:'Lascia nome e telefono e scrivi il messaggio: ti risponde una persona del negozio, qui in chat o al telefono.',offer:'Non ho una risposta pronta. Lascia nome e telefono e premi invia: ti risponde una persona del negozio.',n:'Nome',ph:'Telefono',msg:'Scrivi il messaggio…',sent:'Messaggio inviato. Ti rispondiamo qui appena possibile; se chiudi la pagina ti contattiamo al telefono.',bad:'Scrivi il tuo nome e un numero di telefono.',err:'Non siamo riusciti a inviare. Riprova o scrivici su WhatsApp.',slow:'Troppi messaggi in poco tempo. Riprova tra qualche minuto o scrivici su WhatsApp.',priv:'Usiamo nome e telefono solo per risponderti.',pl:'Privacy',pu:'/privacy'},
+   en:{chip:'Write to us',intro:'Leave your name and phone and type your message: a person from the shop replies, here in the chat or by phone.',offer:'I don’t have a ready answer. Leave your name and phone and press send: a person from the shop will reply.',n:'Name',ph:'Phone',msg:'Type your message…',sent:'Message sent. We’ll reply here as soon as we can; if you close the page we’ll contact you by phone.',bad:'Please enter your name and a phone number.',err:'We couldn’t send it. Try again or message us on WhatsApp.',slow:'Too many messages in a short time. Try again in a few minutes or message us on WhatsApp.',priv:'We use your name and phone only to reply to you.',pl:'Privacy',pu:'/en/privacy'},
+   fr:{chip:'Nous écrire',intro:'Laissez votre nom et votre téléphone et écrivez votre message : une personne de la boutique vous répond, ici dans le chat ou par téléphone.',offer:'Je n’ai pas de réponse toute prête. Laissez votre nom et votre téléphone puis envoyez : une personne de la boutique vous répondra.',n:'Nom',ph:'Téléphone',msg:'Écrivez votre message…',sent:'Message envoyé. Nous vous répondons ici dès que possible ; si vous fermez la page, nous vous contacterons par téléphone.',bad:'Indiquez votre nom et un numéro de téléphone.',err:'L’envoi a échoué. Réessayez ou écrivez-nous sur WhatsApp.',slow:'Trop de messages en peu de temps. Réessayez dans quelques minutes ou écrivez-nous sur WhatsApp.',priv:'Nous utilisons votre nom et votre téléphone uniquement pour vous répondre.',pl:'Confidentialité',pu:'/fr/privacy'},
+   es:{chip:'Escríbenos',intro:'Deja tu nombre y teléfono y escribe el mensaje: te responde una persona de la tienda, aquí en el chat o por teléfono.',offer:'No tengo una respuesta preparada. Deja tu nombre y teléfono y pulsa enviar: te responderá una persona de la tienda.',n:'Nombre',ph:'Teléfono',msg:'Escribe el mensaje…',sent:'Mensaje enviado. Te respondemos aquí en cuanto podamos; si cierras la página te contactamos por teléfono.',bad:'Escribe tu nombre y un número de teléfono.',err:'No hemos podido enviarlo. Inténtalo de nuevo o escríbenos por WhatsApp.',slow:'Demasiados mensajes en poco tiempo. Inténtalo en unos minutos o escríbenos por WhatsApp.',priv:'Usamos tu nombre y teléfono solo para responderte.',pl:'Privacidad',pu:'/es/privacy'},
+   de:{chip:'Schreib uns',intro:'Hinterlass Namen und Telefonnummer und schreib deine Nachricht: Eine Person aus dem Laden antwortet dir, hier im Chat oder telefonisch.',offer:'Dazu habe ich keine fertige Antwort. Hinterlass Namen und Telefonnummer und sende die Nachricht: Eine Person aus dem Laden antwortet dir.',n:'Name',ph:'Telefon',msg:'Nachricht schreiben…',sent:'Nachricht gesendet. Wir antworten hier so bald wie möglich; wenn du die Seite schließt, melden wir uns telefonisch.',bad:'Bitte gib deinen Namen und eine Telefonnummer an.',err:'Senden nicht möglich. Versuch es noch einmal oder schreib uns auf WhatsApp.',slow:'Zu viele Nachrichten in kurzer Zeit. Versuch es in ein paar Minuten noch einmal oder schreib uns auf WhatsApp.',priv:'Wir nutzen Namen und Telefonnummer nur, um dir zu antworten.',pl:'Datenschutz',pu:'/de/privacy'}
+  }[L];
+  var API='https://jilmvzvcrgrkzygfshew.supabase.co/rest/v1/rpc/',KEY='sb_publishable_NkSalk4opup9Qucx-pcS7Q_DGGs1jZw';
+  var chat=null,human=false,lastId=0,busy=false,timer=null,started=Date.now(),inp=p.querySelector('form input'),frm=p.querySelector('form');
+  try{chat=JSON.parse(localStorage.getItem('cd-chat')||'null')}catch(e){}
+  function keep(){try{localStorage.setItem('cd-chat',JSON.stringify(chat))}catch(e){}}
+  function call(fn,args){return fetch(API+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY},body:JSON.stringify(args)}).then(function(r){return r.json().then(function(j){if(!r.ok)throw new Error(j&&j.message||'ERR');return j})})}
+  var cc=document.createElement('div');cc.className='cdc';cc.hidden=true;
+  cc.innerHTML='<input type="text" autocomplete="name" placeholder="'+H.n+'" aria-label="'+H.n+'"><input type="tel" autocomplete="tel" placeholder="'+H.ph+'" aria-label="'+H.ph+'"><small>'+H.priv+' <a href="'+H.pu+'">'+H.pl+'</a></small>';
+  p.insertBefore(cc,frm);
+  st.textContent+='.cdc{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 12px 8px}.cdc[hidden]{display:none}.cdc input{height:40px;border:1.5px solid #E9ECF2;border-radius:12px;padding:0 10px;font:600 15px Nunito,sans-serif;min-width:0}.cdc small{grid-column:1/3;color:#5B6478;font-size:12.5px}.cdc small a{text-decoration:underline}.cdm .s{background:#FFE6CC}.cdm .s b{display:block;font-size:12px;color:#6B3A00}.cdf .o.new::after{content:"";position:absolute;top:2px;right:2px;width:14px;height:14px;border-radius:50%;background:#F7931E;border:2px solid #fff}.cdf .o{position:relative}';
+  function show(mm){mm.forEach(function(x){if(x.id<=lastId)return;lastId=x.id;if(x.staff){var e=document.createElement('p');e.className='a s';var b=document.createElement('b');b.textContent='Clean Dog'+(x.who?' · '+x.who:'');e.appendChild(b);e.appendChild(document.createTextNode(x.body));m.appendChild(e);if(!p.classList.contains('on'))ob.classList.add('new')}else say('u',x.body)});m.scrollTop=m.scrollHeight}
+  function poll(){if(!chat||busy)return;call('site_chat_read',{p_chat:chat.id,p_secret:chat.s,p_after:lastId}).then(show).catch(function(e){if(e.message=='CHAT_NOT_FOUND'){chat=null;try{localStorage.removeItem('cd-chat')}catch(x){}}})}
+  function clock(){clearInterval(timer);if(!chat)return;timer=setInterval(function(){if(Date.now()-started>18e5)return clearInterval(timer);poll()},p.classList.contains('on')?7000:30000)}
+  function goHuman(text){human=true;cc.hidden=!!chat;inp.placeholder=H.msg;if(text)inp.value=text;p.querySelector('.cdq').style.display='none';(chat?inp:cc.querySelector('input')).focus()}
+  var hb=document.createElement('button');hb.type='button';hb.textContent='✉ '+H.chip;hb.style.cssText='background:#2A3EB1;color:#fff';hb.onclick=function(){say('a',H.intro);goHuman('')};p.querySelector('.cdq').appendChild(hb);
+  function sendHuman(v){
+    var a={p_chat:chat?chat.id:null,p_secret:chat?chat.s:null,p_body:v};
+    if(!chat){var nm=cc.querySelectorAll('input')[0].value.trim(),tel=cc.querySelectorAll('input')[1].value.trim();
+      if(nm.length<2||tel.replace(/\D/g,'').length<6){say('a',H.bad);return}
+      var r=new Uint8Array(24);crypto.getRandomValues(r);a.p_secret=Array.prototype.map.call(r,function(x){return('0'+x.toString(16)).slice(-2)}).join('');
+      a.p_name=nm;a.p_phone=tel;a.p_lang=L;a.p_page=location.pathname;try{a.p_source=sessionStorage.getItem('cd-src')||''}catch(e){a.p_source=''}}
+    busy=true;inp.disabled=true;
+    call('site_chat_send',a).then(function(j){var first=!chat;if(first){chat={id:j.chat,s:a.p_secret};keep();cc.hidden=true}inp.value='';started=Date.now();show([j.message]);if(first)say('a',H.sent);clock()})
+    .catch(function(e){say('a',e.message=='SLOW_DOWN'||e.message=='BUSY'?H.slow:e.message=='BAD_CONTACT'?H.bad:H.err)})
+    .then(function(){busy=false;inp.disabled=false;inp.focus()});
+  }
+  function tog(on){p.classList.toggle('on',on);ob.setAttribute('aria-expanded',on);if(on){ob.classList.remove('new');if(!m.children.length){say('a',T.hi);if(chat){goHuman('');poll()}}}clock()}
   ob.onclick=function(){tog(!p.classList.contains('on'))};p.querySelector('header button').onclick=function(){tog(false)};
-  p.querySelector('form').onsubmit=function(e){e.preventDefault();var i=p.querySelector('input'),v=i.value.trim();if(!v)return;say('u',v);i.value='';
+  frm.onsubmit=function(e){e.preventDefault();var v=inp.value.trim();if(!v||busy)return;
+    if(human)return sendHuman(v);
+    say('u',v);inp.value='';
     var s=v.toLowerCase(),best=null,bn=0;T.q.forEach(function(q){var n=0;q[1].split(' ').forEach(function(k){if(s.indexOf(k)>-1)n++});if(n>bn){bn=n;best=q}});
-    if(best){ans(best);wa.href=WA}else{say('a',T.no);wa.href=WA+'?text='+encodeURIComponent(v)}};
+    if(best){ans(best);wa.href=WA}else{m.removeChild(m.lastChild);say('a',H.offer);wa.href=WA+'?text='+encodeURIComponent(v);goHuman(v)}};
+  if(chat){call('site_chat_read',{p_chat:chat.id,p_secret:chat.s,p_after:0}).then(function(mm){var seen=0;try{seen=+localStorage.getItem('cd-chat-seen')||0}catch(e){}if(mm.some(function(x){return x.staff&&x.id>seen}))ob.classList.add('new')}).catch(function(){});clock()}
+  new MutationObserver(function(){if(p.classList.contains('on'))try{localStorage.setItem('cd-chat-seen',lastId)}catch(e){}}).observe(m,{childList:true});
 })();
