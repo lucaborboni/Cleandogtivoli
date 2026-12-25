@@ -95,8 +95,59 @@
     } catch (err) { fail(err); }
   });
 
+  // ------------------------------------------------------------------ notifications on this device
+  // The same switch as in the Clienti tab of the staff app, shown here because this is where a missed alert hurts.
+  var P = 'off';
+  function pushCan() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function b64ToBytes(b) { var p = b.replace(/-/g, '+').replace(/_/g, '/'); while (p.length % 4) p += '='; var raw = atob(p), out = new Uint8Array(raw.length); for (var i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i); return out; }
+  function pushShow(note) {
+    var el = $('push'), T = {
+      on: 'Notifiche attive su questo dispositivo: suona a ogni messaggio dal sito. <button class="btn" data-p="test">Invia una prova</button>',
+      off: 'Su questo dispositivo le notifiche sono spente: i messaggi dal sito non suonano. <button class="btn primary" data-p="on">Attiva le notifiche</button>',
+      blocked: 'Le notifiche sono bloccate per questo sito. Tocca il lucchetto accanto all\'indirizzo, apri Autorizzazioni e consenti le Notifiche; poi ricarica la pagina.',
+      ios: 'Su iPhone e iPad: apri l\'app staff in Safari, tocca Condividi e «Aggiungi alla schermata Home». Apri Clean Dog Staff dalla nuova icona e torna qui.',
+      none: 'Questo browser non può mostrare notifiche: usa Chrome sul telefono.'
+    };
+    el.className = 'push' + (P === 'on' ? '' : ' warn'); el.innerHTML = (note ? esc(note) + ' ' : '') + T[P]; el.hidden = false;
+  }
+  async function pushCheck() {
+    try {
+      if (!pushCan()) {
+        var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        P = ios && !(navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches) ? 'ios' : 'none';
+      } else if (Notification.permission === 'denied') P = 'blocked';
+      else {
+        var reg = await navigator.serviceWorker.register('/sw.js'), sub = await reg.pushManager.getSubscription();
+        P = sub && Notification.permission === 'granted' && await rpc('staff_push_state', { p_endpoint: sub.endpoint }) ? 'on' : 'off';
+      }
+    } catch (e) { P = pushCan() ? 'off' : 'none'; }
+    pushShow();
+  }
+  function pushTest(endpoint) { return fetch(cfg.supabaseUrl + '/functions/v1/push-send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ staff_test: endpoint }) }).then(function (r) { return r.json(); }); }
+  $('push').onclick = async function (e) {
+    var b = e.target.closest('[data-p]'); if (!b) return; b.disabled = true;
+    try {
+      if (b.dataset.p === 'on') {
+        var perm = await Notification.requestPermission();
+        if (perm !== 'granted') { P = perm === 'denied' ? 'blocked' : 'off'; return pushShow(); }
+        var key = await rpc('staff_push_key'), reg = await navigator.serviceWorker.register('/sw.js');
+        await navigator.serviceWorker.ready;
+        var sub = await reg.pushManager.getSubscription();
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(key) });
+        var j = sub.toJSON();
+        await rpc('staff_push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth, p_ua: navigator.userAgent.slice(0, 200) });
+        P = 'on'; pushTest(j.endpoint).catch(function () {}); pushShow('Fatto: ti arriva ora una notifica di prova.');
+      } else {
+        var r2 = await navigator.serviceWorker.getRegistration(), s2 = r2 && await r2.pushManager.getSubscription();
+        if (!s2) { P = 'off'; return pushShow(); }
+        var out = await pushTest(s2.endpoint);
+        pushShow(out && out.sent ? 'Prova inviata: se non compare entro qualche secondo, controlla nelle impostazioni del telefono che le notifiche di Chrome siano consentite e non silenziose.' : 'Prova già inviata da poco: riprova tra un minuto.');
+      }
+    } catch (err) { pushShow('Non riuscito: riprova.'); }
+  };
+
   if (!token) { gate(); return; }
-  loadList().then(function () { $('main').hidden = false; }).catch(function (e) { if (!$('gate').hidden) return; gate('Non riesco a caricare i messaggi. Controlla la connessione e riprova.'); });
+  loadList().then(function () { $('main').hidden = false; pushCheck(); }).catch(function (e) { if (!$('gate').hidden) return; gate('Non riesco a caricare i messaggi. Controlla la connessione e riprova.'); });
   setInterval(refresh, 10000);
   document.addEventListener('visibilitychange', refresh);
 })();

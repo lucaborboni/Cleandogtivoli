@@ -22,6 +22,7 @@ a{color:inherit}
 .btn{border:0;border-radius:12px;padding:10px 14px;font:800 15px Nunito,sans-serif;cursor:pointer;background:#E9EDFB;color:#1B2A85;text-decoration:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .btn.primary{background:#F7931E;color:#3A1F00}.btn.wa{background:#25D366;color:#fff}.btn.danger{background:#FDE7E7;color:#A01919}
 .btn:disabled{opacity:.5}
+.push{flex:none;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:center;padding:8px 14px;font-size:14.5px;background:#E8F7EE;color:#14532D}.push.warn{background:#FFE6CC;color:#6B3A00;font-weight:700}.push .btn{padding:7px 12px;font-size:14px}
 .gate{margin:auto;max-width:420px;padding:24px;text-align:center}
 .main{flex:1;min-height:0;display:grid;grid-template-columns:340px 1fr;max-width:1100px;width:100%;margin:0 auto}
 .list{overflow:auto;border-right:1px solid #E1E5EE;background:#fff}
@@ -55,6 +56,7 @@ a{color:inherit}
 <body>
 <div class="bar"><img src="../img/logo-176.png" alt=""><b>Messaggi dal sito</b><span class="sp"></span><a class="back" href="./">App staff</a></div>
 <div id="gate" class="gate" hidden><h1>Messaggi dal sito</h1><p id="gateMsg">Per leggere i messaggi serve un turno aperto nell'app staff.</p><a class="btn primary" href="./">Apri l'app staff</a></div>
+<div id="push" class="push" hidden></div>
 <div id="main" class="main" hidden>
   <div class="list"><div class="tabs"><button id="tOpen" class="on">Da gestire</button><button id="tDone">Chiusi</button></div><div id="rows"></div></div>
   <div class="conv" id="conv"><div class="empty" id="pick">Scegli un messaggio dalla lista.</div></div>
