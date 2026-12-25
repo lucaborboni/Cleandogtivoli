@@ -33,6 +33,18 @@
 /macchina-lavaggio-cani-self-service.html  /macchina-lavaggio-cani-self-service  301!
 /aprire-lavaggio-cani-self-service.html  /aprire-lavaggio-cani-self-service  301!
 /dog-wash-autolavaggio.html  /dog-wash-autolavaggio  301!
+/lavaggio-cani-guidonia.html  /lavaggio-cani-guidonia  301!
+/lavaggio-cani-villa-adriana.html  /lavaggio-cani-villa-adriana  301!
+/lavaggio-cani-tivoli-terme.html  /lavaggio-cani-tivoli-terme  301!
+/lavaggio-cani-villanova.html  /lavaggio-cani-villanova  301!
+/lavaggio-cani-castel-madama.html  /lavaggio-cani-castel-madama  301!
+/lavaggio-cani-marcellina.html  /lavaggio-cani-marcellina  301!
+/lavaggio-cani-vicovaro.html  /lavaggio-cani-vicovaro  301!
+/lavaggio-cani-san-polo-dei-cavalieri.html  /lavaggio-cani-san-polo-dei-cavalieri  301!
+
+# Short address for the Google review QR code
+/recensione  https://search.google.com/local/writereview?placeid=ChIJC3TBr1B5LxMRBLtue_0eP3I  302!
+/recensioni  https://search.google.com/local/writereview?placeid=ChIJC3TBr1B5LxMRBLtue_0eP3I  302!
 
 # Working files that are not part of the public site
 /instagram-piano.html  /  302!

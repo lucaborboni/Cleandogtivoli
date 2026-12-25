@@ -177,7 +177,8 @@ section{padding:88px 0}
 .pin em{display:inline-block;margin-top:10px;background:var(--blue);color:#fff;font:700 14px 'Fredoka',sans-serif;font-style:normal;padding:8px 14px;border-radius:999px}
 .pin b{font:700 19px 'Fredoka',sans-serif;color:var(--blue);display:block}
 .towns{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
-.towns span{background:var(--blue-soft);color:var(--blue);font-weight:800;font-size:14px;padding:7px 14px;border-radius:999px}
+.towns a{text-decoration:none}.towns a:hover{background:var(--blue);color:#fff}
+.towns span,.towns a{background:var(--blue-soft);color:var(--blue);font-weight:800;font-size:14px;padding:7px 14px;border-radius:999px}
 .expand{margin-top:22px;background:var(--ink);color:#fff;border-radius:var(--r);padding:26px}
 .expand h3{color:#FFB35C}
 .expand p{color:#C9D0E6;font-size:15.5px;margin:6px 0 14px}
