@@ -32,7 +32,7 @@
     $('tOpen').textContent = 'Da gestire' + (n ? ' (' + n + ')' : '');
     document.title = (n ? '(' + n + ') ' : '') + 'Clean Dog · Messaggi dal sito';
     $('rows').innerHTML = rows.length ? rows.map(function (c) {
-      return '<button class="row' + (c.id === S.id ? ' on' : '') + (c.unread ? ' unread' : '') + '" data-id="' + esc(c.id) + '"><span class="top"><span class="nm">' + esc(c.name) + '</span>' +
+      return '<button class="row' + (c.id === S.id ? ' on' : '') + (c.unread ? ' unread' : '') + '" data-id="' + esc(c.id) + '"><span class="top"><span class="nm">' + esc(c.name || 'Visitatore') + '</span>' +
         (c.unread ? '<span class="n">' + c.unread + '</span>' : '') + '<span class="tm">' + when(c.last_at) + '</span></span>' +
         '<span class="tx">' + (c.last && c.last.staff ? 'Tu: ' : '') + esc(c.last ? c.last.body : '') + '</span></button>';
     }).join('') : '<div class="empty">' + (S.done ? 'Nessuna conversazione chiusa.' : 'Nessun messaggio da gestire.') + '</div>';
@@ -43,16 +43,16 @@
   function renderConv(keepText) {
     var c = S.cur, old = keepText && $('txt') ? $('txt').value : '';
     if (!c) { $('conv').innerHTML = '<div class="empty">Scegli un messaggio dalla lista.</div>'; $('main').classList.remove('open'); return; }
-    var first = c.name.split(' ')[0];
+    var first = c.name.split(' ')[0], contact = c.phone ? ' · <a href="tel:' + esc(c.phone.replace(/[^\d+]/g, '')) + '">' + esc(c.phone) + '</a>' : '';
     $('conv').innerHTML = '<div class="head"><button class="btn backl" data-act="back">‹ Lista</button>' +
-      '<div class="who"><b>' + esc(c.name) + '</b> · <a href="tel:' + esc(c.phone.replace(/[^\d+]/g, '')) + '">' + esc(c.phone) + '</a>' +
+      '<div class="who"><b>' + esc(c.name || 'Visitatore') + '</b>' + contact +
       '<small>' + esc(LANG[c.lang] || c.lang) + ' · dalla pagina ' + esc(c.page || '/') + (c.source ? ' · arriva da ' + esc(c.source) : '') + '</small></div>' +
-      '<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/' + waNumber(c.phone) + '?text=' + encodeURIComponent('Ciao ' + first + ', sono di Clean Dog Tivoli: ') + '">WhatsApp</a>' +
+      (!c.phone ? '' : '<a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/' + waNumber(c.phone) + '?text=' + encodeURIComponent('Ciao ' + first + ', sono di Clean Dog Tivoli: ') + '">WhatsApp</a>') +
       '<button class="btn" data-act="close">' + (c.closed ? 'Riapri' : 'Segna come chiuso') + '</button>' +
       '<button class="btn danger" data-act="delete">Elimina</button></div>' +
       '<div class="msgs" id="msgs">' + c.messages.map(bubble).join('') + '</div>' +
       '<p class="err" id="err" role="alert" hidden></p>' +
-      '<p class="hint">La risposta compare nella chat del sito finché il cliente ha la pagina aperta. Se non risponde, usa WhatsApp o il telefono.</p>' +
+      '<p class="hint">La risposta compare nella chat del sito: il cliente la vede subito se ha la pagina aperta, oppure quando torna sul sito dallo stesso telefono o computer. Se lascia un numero nel messaggio, puoi chiamarlo.</p>' +
       '<form class="reply" id="reply"><textarea id="txt" maxlength="800" placeholder="Scrivi la risposta…" aria-label="Risposta"></textarea><button class="btn primary">Invia</button></form>';
     $('txt').value = old; $('msgs').scrollTop = $('msgs').scrollHeight; $('main').classList.add('open');
   }
