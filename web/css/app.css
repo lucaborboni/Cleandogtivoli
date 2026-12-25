@@ -55,6 +55,9 @@ button:focus-visible, a:focus-visible, input:focus-visible { outline: 3px solid 
 .top-btn { height: 44px; padding: 0 8px; border: none; background: none; color: inherit; font-weight: 700; font-size: 13px; }
 .top-btn.underline { text-decoration: underline; text-underline-offset: 3px; }
 .top.staff.in .brand-name { white-space: nowrap; }
+.staff-links { display: flex; gap: 6px; margin-top: calc(56px + env(safe-area-inset-top)); padding: 8px 12px; background: #0B1533; overflow-x: auto; }
+.staff-links a { flex: none; color: #FFFFFF; font-weight: 700; font-size: 13.5px; text-decoration: none; border: 1.5px solid rgba(255,255,255,0.45); border-radius: 999px; padding: 6px 12px; white-space: nowrap; }
+.staff-links + .page { padding-top: 16px; }
 @media (max-width: 430px) { .top.staff.in .brand-tag { display: none; } }
 .grow { flex: 1; }
 
