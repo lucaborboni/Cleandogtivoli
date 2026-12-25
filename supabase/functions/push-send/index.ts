@@ -99,6 +99,8 @@ Deno.serve(async (req: Request) => {
       await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload, {
         vapidDetails: { subject: cfg.contact, publicKey: cfg.public_key, privateKey: cfg.private_key },
         TTL: 24 * 60 * 60,
+        // Staff alerts (a new member, a message from the site) must ring at once, also on a phone that is asleep.
+        urgency: typeof job.title === "string" ? "high" : "normal",
       });
       sent++;
       await db.rpc("push_result", { p_endpoint: s.endpoint, p_ok: true });
