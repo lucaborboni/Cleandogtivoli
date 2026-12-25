@@ -27,8 +27,8 @@ begin
   perform public.staff_site_chat_close('tok-chat-test', c);
   perform public.site_chat_send(c, sec, 'Perfetto');
   assert (select closed_at is null from public.site_chats where id = c), 'a new message reopens it';
-  select id into pid from public.staff_pushes where chat_id = c;
-  assert pid is not null and (select count(*) from public.staff_pushes where chat_id = c) = 1, 'one notification for two close messages';
+  select id into pid from public.staff_pushes where chat_id = c order by created_at desc limit 1;
+  assert pid is not null and (select count(*) from public.staff_pushes where chat_id = c) = 2, 'every message rings';
   r := public.push_take_staff(pid);
   assert r->>'title' = 'Messaggio dal sito' and r->>'body' like 'Anna Rossi: %' and r->>'url' = '/staff/messaggi.html', 'phone text';
   assert not has_table_privilege('anon', 'public.site_chats', 'select') and not has_table_privilege('anon', 'public.site_chat_messages', 'select'), 'tables closed';
