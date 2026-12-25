@@ -18,14 +18,14 @@
 <div id="app" hidden>
 <div class="bar"><div class="wrap">
   <a class="brand" href="./" title="Torna all'app staff"><img src="../img/logo-176.png" alt=""><div><b>Clean<i>Dog</i> Tivoli</b><small id="asof"></small></div></a>
-  <div class="seg nav" id="nav"><button data-v="dash" class="on">Cruscotto</button><button data-v="sales">Vendite</button><button data-v="cust">Clienti</button></div>
+  <div class="seg nav" id="nav"><button data-v="dash" class="on">Cruscotto</button><button data-v="sales">Vendite</button><button data-v="cust">Clienti</button><button data-v="is">Conto economico</button></div>
   <button class="btn cta" id="newSale">+ Nuova vendita</button>
 </div></div>
 
 <div class="wrap">
   <!-- ============ dashboard ============ -->
   <div id="v-dash">
-    <div id="dashEmpty" class="card empty" style="margin-top:18px" hidden><h3>Il registro è vuoto</h3><p>Aggiungi la prima vendita con il pulsante arancione, oppure carica lo storico dal file Excel.</p><button class="btn" data-act="import">Carica dal file Excel</button></div>
+    <div id="dashEmpty" class="card empty" style="margin-top:18px" hidden><h3>Il registro è vuoto</h3><p>Aggiungi la prima vendita con il pulsante arancione, oppure carica lo storico dal file Excel.</p><button class="btn" data-act="import">Carica da un file</button></div>
     <div id="dashBody">
     <div class="subbar"><div class="seg" id="segM"><button data-v="0" class="on">Incasso</button><button data-v="1">Margine</button></div><div class="seg" id="segP"></div></div>
     <section class="hero" id="hero"></section>
@@ -80,7 +80,17 @@
       <p style="text-align:center;margin:14px 0 0"><button class="btn" id="cMore">Mostra altri 100</button></p>
     </div>
   </div>
-  <footer><span id="foot"></span> <button class="btn" data-act="import" id="importBtn" hidden>Carica dal file Excel</button></footer>
+  <!-- ============ income statement ============ -->
+  <div id="v-is" hidden>
+    <div class="subbar"><div class="seg" id="segBY"></div></div>
+    <div class="grid" id="isK" style="margin-top:16px"></div>
+    <div class="card"><h3>Conto economico</h3><p class="hint" id="isHint"></p><div class="tw"><table class="is" id="isT"></table></div></div>
+  </div>
+
+  <div class="card filebox"><div><h3>Il file Excel e le copie</h3>
+    <p class="hint" style="margin:4px 0 0">Il registro vive qui: vendite, clienti e conto economico si aggiornano dal cruscotto, il file Excel non serve più. Per portare qui lo storico dal file Excel del business plan usa «Carica il file Excel»: sostituisce tutto quello che c'è ora. <span id="fileOwner" hidden>Il caricamento lo può fare solo il titolare.</span></p>
+    <p class="hint" id="foot" style="margin:6px 0 0"></p></div>
+    <div class="fb"><button class="btn primary" data-act="import" id="importBtn" hidden>Carica il file Excel</button><button class="btn" data-act="export">Scarica una copia</button></div></div>
 </div>
 </div>
 
@@ -122,10 +132,22 @@
   <div class="df"><button class="btn sp" type="button" id="custSale">+ Vendita a questo cliente</button><button class="btn primary" type="submit" id="custSave">Salva</button></div>
 </form></dialog>
 
+<!-- cost of the income statement -->
+<dialog id="dCost"><form method="dialog" id="fCost" autocomplete="off">
+  <div class="dh"><h3 id="dCostT">Costo</h3><button class="x" type="button" data-close aria-label="Chiudi">×</button></div>
+  <div class="db" style="grid-template-columns:1fr">
+    <label>Importo del mese (€)<input class="in" name="amount" inputmode="decimal" placeholder="0,00"></label>
+    <label class="chk"><input type="checkbox" name="estimate"> È una stima, da confermare</label>
+  </div>
+  <p class="hint" id="costHint" style="padding:0 22px;margin:0"></p>
+  <p class="err" id="costErr" role="alert"></p>
+  <div class="df"><button class="btn primary" type="submit" id="costSave">Salva</button></div>
+</form></dialog>
+
 <!-- import -->
-<dialog id="dImp"><div class="dh"><h3>Carica dal file Excel</h3><button class="x" type="button" data-close aria-label="Chiudi">×</button></div>
-  <div class="db" style="grid-template-columns:1fr"><p style="margin:0">Scegli il file Excel del business plan (.xlsx). Leggo il foglio <b>Consuntivo</b> (vendite) e il foglio <b>Registo Clienti</b>.</p>
-    <input class="in" type="file" id="impFile" accept=".xlsx" style="padding:8px"></div>
+<dialog id="dImp"><div class="dh"><h3>Carica il file Excel</h3><button class="x" type="button" data-close aria-label="Chiudi">×</button></div>
+  <div class="db" style="grid-template-columns:1fr"><p style="margin:0">Scegli il file Excel del business plan (.xlsx). Leggo i fogli <b>Consuntivo</b> (vendite), <b>Registo Clienti</b> e <b>IS Monthly</b> (i costi del conto economico). Va bene anche una copia scaricata da qui con «Scarica una copia» (.json).</p>
+    <input class="in" type="file" id="impFile" accept=".xlsx,.json" style="padding:8px"></div>
   <p class="note" id="impNote" hidden></p><p class="err" id="impErr" role="alert"></p>
   <div class="df"><span class="sp hint" id="impProg" style="margin:0"></span><button class="btn danger" id="impGo" disabled>Sostituisci il registro</button></div></dialog>
 

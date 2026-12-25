@@ -19,11 +19,12 @@
     SALE_NOT_FOUND: 'Questa vendita non c\'è più: aggiorno la lista.',
     BAD_CUSTOMER: 'Scrivi il nome del cliente.',
     OWNER_ONLY: 'Solo il titolare può caricare il file.',
-    BAD_FILE: 'Non riesco a leggere il file.'
+    BAD_FILE: 'Non riesco a leggere il file.',
+    BAD_COST: 'Scrivi l\'importo come numero.'
   };
   // a sale is [id, date, first name, last name, kind, product, qty, revenue, margin, phone, bag, note]
   var S = { view: 'dash', m: 0, p: 'all', t: 'Dog Wash', l: 0, pm: 0, pv: 'm', sales: [], details: {}, today: '', owner: false, staff: '',
-            sq: '', sk: '', sm: '', sN: 100, cq: '', cs: 'rev', cN: 100, edit: null, auto: false, unit: null, custKey: null, imp: null };
+            sq: '', sk: '', sm: '', sN: 100, cq: '', cs: 'rev', cN: 100, edit: null, auto: false, unit: null, custKey: null, imp: null, costs: {}, lastCost: {}, tax: 0.05, coeff: 0.4, by: null, cost: null };
   var D, M, CUR, DAY, years, CUST = [];
 
   // ------------------------------------------------------------------ helpers
@@ -324,19 +325,101 @@
     $('cMore').hidden = rows.length <= S.cN;
   }
 
+  // ------------------------------------------------------------------ income statement
+  // Revenues and cost of goods come from the sales. The other lines are one amount per month, kept in S.costs as 'month|line' -> [amount, estimate].
+  // Business years run November to October; year 1 also holds October 2023 and what was spent before opening ('pre').
+  var LINES = [['inps', 'INPS'], ['opex', 'Costi fissi (affitto, allarme, assicurazione)'], ['utilities', 'Utenze'], ['marketing', 'Marketing'], ['capex', 'Investimenti'], ['unit', 'Macchina Dog Wash'], ['debt', 'Rimborso prestito']];
+  var CARRY = { inps: 1, opex: 1, utilities: 1 };
+  function setCosts(r) {
+    S.costs = {}; S.lastCost = {}; (r.costs || []).forEach(function (c) { S.costs[c[0] + '|' + c[1]] = [+c[2] || 0, !!c[3]]; });
+    if (r.tax_rate != null) S.tax = +r.tax_rate; if (r.coeff != null) S.coeff = +r.coeff; lastCosts();
+  }
+  function lastCosts() { S.lastCost = {}; Object.keys(S.costs).forEach(function (key) { var k = key.split('|'); if (k[0] !== 'pre' && (!S.lastCost[k[1]] || k[0] > S.lastCost[k[1]][0])) S.lastCost[k[1]] = [k[0], S.costs[key][0]]; }); }
+  function byOf(k) { if (k === 'pre') return 1; var y = +k.slice(0, 4); return Math.max(1, (+k.slice(5) >= 11 ? y : y - 1) - 2022); }
+  // a month with nothing written yet repeats the last amount of the recurring lines, as an estimate
+  function costOf(k, line) {
+    var c = S.costs[k + '|' + line]; if (c) return { a: c[0], est: c[1] ? 1 : 0 };
+    var l = S.lastCost[line]; if (CARRY[line] && l && k !== 'pre' && k > l[0]) return { a: l[1], est: 2 };
+    return { a: 0, est: 0 };
+  }
+  function isFin(o) {
+    o.rev = o.dw + o.shop; o.gm = o.rev + o.cdw + o.cshop + o.c.inps;
+    o.ebitda = o.gm + o.c.opex + o.c.utilities + o.c.marketing + o.c.capex + o.c.unit;
+    o.ebt = o.ebitda + o.c.debt; o.tax = -o.rev * S.coeff * S.tax; o.net = o.ebt + o.tax; return o;
+  }
+  function isCol(k, m) {
+    var o = { k: k, dw: m ? dw(m, 0) : 0, shop: m ? shop(m, 0) : 0, cdw: m ? dw(m, 1) - dw(m, 0) : 0, cshop: m ? shop(m, 1) - shop(m, 0) : 0, c: {}, est: {} };
+    LINES.forEach(function (l) { var c = costOf(k, l[0]); o.c[l[0]] = -c.a; o.est[l[0]] = c.est; });
+    return isFin(o);
+  }
+  function isSum(cols, label) {
+    var o = { k: label, sum: true, dw: 0, shop: 0, cdw: 0, cshop: 0, c: {}, est: {} }; LINES.forEach(function (l) { o.c[l[0]] = 0; });
+    cols.forEach(function (x) { o.dw += x.dw; o.shop += x.shop; o.cdw += x.cdw; o.cshop += x.cshop; LINES.forEach(function (l) { o.c[l[0]] += x.c[l[0]]; if (x.est[l[0]]) o.est[l[0]] = 1; }); });
+    return isFin(o);
+  }
+  function n0(v) { return Math.abs(v) < 0.5 ? '–' : (v < 0 ? '−' : '') + nf(Math.abs(v)); }
+  function byName(i, last) { return 'Anno ' + i + ' · ' + (i === 1 ? 'fino a ott 24' : i === last ? 'da nov ' + (22 + i) : 'nov ' + (22 + i) + ' – ott ' + (23 + i)); }
+  function renderIS() {
+    var all = [isCol('pre', null)].concat(M.map(function (m) { return isCol(m.k, m); })), last = byOf(M[M.length - 1].k), run = 0, i;
+    all.forEach(function (o) { run += o.net; o.cum = run; });
+    if (S.by == null || (S.by !== 'all' && S.by > last)) S.by = last;
+    var seg = ''; for (i = last; i >= 1; i--) seg += '<button data-v="' + i + '" class="' + (S.by === i ? 'on' : '') + '">' + byName(i, last) + '</button>';
+    $('segBY').innerHTML = seg + '<button data-v="all" class="' + (S.by === 'all' ? 'on' : '') + '">Tutti gli anni</button>';
+    var cols = [], months = S.by !== 'all';
+    if (months) cols = all.filter(function (o) { return byOf(o.k) === S.by; });
+    else for (i = 1; i <= last; i++) { var part = all.filter(function (o) { return byOf(o.k) === i; }), y = isSum(part, 'Anno ' + i); y.cum = part[part.length - 1].cum; cols.push(y); }
+    var T = isSum(cols, 'Totale'); T.cum = cols[cols.length - 1].cum; T.tot = true;
+    var view = cols.concat([T]), pc = function (f) { return function (o) { return o.rev ? pct(f(o) / o.rev) : '–'; }; };
+    function k(l, v, d) { return '<div class="card c3 kpi"><div class="l">' + l + '</div><div class="v num"' + (v < 0 ? ' style="color:var(--bad)"' : '') + '>' + (v < 0 ? '−' : '') + eur(Math.abs(v)) + '</div><div class="d">' + d + '</div></div>'; }
+    var name = months ? 'anno ' + S.by : 'dall\'apertura';
+    $('isK').innerHTML = k('Ricavi · ' + name, T.rev, 'Dog Wash ' + pct(T.rev ? T.dw / T.rev : 0)) + k('Margine lordo', T.gm, pc(function (o) { return o.gm; })(T) + ' dei ricavi') +
+      k('EBITDA', T.ebitda, pc(function (o) { return o.ebitda; })(T) + ' dei ricavi') + k('Utile netto', T.net, 'dall\'apertura ' + (T.cum < 0 ? '−' : '') + eur(Math.abs(T.cum)));
+    var rows = [['Ricavi', function (o) { return o.rev; }, 'b'], ['Dog Wash', function (o) { return o.dw; }, 'sub'], ['Shop', function (o) { return o.shop; }, 'sub'],
+      ['Costo del venduto Dog Wash', function (o) { return o.cdw; }], ['Costo del venduto Shop', function (o) { return o.cshop; }], 'inps',
+      ['Margine lordo', function (o) { return o.gm; }, 'b'], ['% dei ricavi', pc(function (o) { return o.gm; }), 'p'], 'opex', 'utilities', 'marketing', 'capex', 'unit',
+      ['EBITDA', function (o) { return o.ebitda; }, 'b'], ['% dei ricavi', pc(function (o) { return o.ebitda; }), 'p'], 'debt',
+      ['Utile prima delle tasse', function (o) { return o.ebt; }, 'b'], ['Tasse (' + pct(S.tax) + ' sul ' + pct(S.coeff) + ' dei ricavi)', function (o) { return o.tax; }],
+      ['Utile netto', function (o) { return o.net; }, 'b'], ['% dei ricavi', pc(function (o) { return o.net; }), 'p'], ['Utile netto dall\'apertura', function (o) { return o.cum; }, 'sub']];
+    var head = '<tr><th></th>' + view.map(function (o) { return '<th class="r' + (o.tot ? ' tot' : '') + '">' + (o.k === 'pre' ? 'Prima di aprire' : o.sum ? o.k : lab(o.k)) + '</th>'; }).join('') + '</tr>';
+    $('isT').innerHTML = '<thead>' + head + '</thead><tbody>' + rows.map(function (r) {
+      if (typeof r === 'string') { var L = LINES.find(function (l) { return l[0] === r; });
+        return '<tr><td>' + L[1] + '</td>' + view.map(function (o) { var v = o.c[r], ed = months && !o.tot;
+          return '<td class="r' + (ed ? ' ed' : '') + (o.est[r] && !o.tot ? ' est' : '') + (o.tot ? ' tot' : '') + '"' + (ed ? ' data-cost="' + o.k + '|' + r + '" tabindex="0"' : '') + '>' + n0(v) + '</td>'; }).join('') + '</tr>'; }
+      return '<tr class="' + (r[2] || '') + '"><td>' + r[0] + '</td>' + view.map(function (o) { var v = r[1](o); return '<td class="r' + (o.tot ? ' tot' : '') + (typeof v === 'number' && v < -0.5 ? ' neg' : '') + '">' + (typeof v === 'number' ? n0(v) : v) + '</td>'; }).join('') + '</tr>';
+    }).join('') + '</tbody>';
+    $('isHint').innerHTML = 'Importi in euro. <b>Ricavi e costo del venduto</b> si calcolano da soli dalle vendite. ' + (months ? '<b>Le altre righe le scrivi tu: tocca una cifra per cambiarla.</b> ' : 'Per cambiare un costo scegli un anno. ') + 'Le caselle gialle sono stime ancora da confermare.';
+  }
+  var fK = null;
+  function openCost(key) {
+    var k = key.split('|'), c = costOf(k[0], k[1]), L = LINES.find(function (l) { return l[0] === k[1]; }); S.cost = k; fK = $('fCost');
+    $('dCostT').textContent = L[1].replace(/ \(.*/, '') + ' · ' + (k[0] === 'pre' ? 'prima di aprire' : labF(k[0]));
+    fK.amount.value = c.a ? numIn(c.a) : ''; fK.estimate.checked = c.est === 1; $('costErr').textContent = '';
+    $('costHint').textContent = c.est === 2 ? 'Per ora il cruscotto ripete l\'ultimo importo scritto (' + eur2(c.a) + ') come stima. Scrivi quello vero quando lo sai.' : 'Scrivi quanto è costato in tutto il mese. Zero se non c\'è stata spesa.';
+    $('dCost').showModal(); fK.amount.focus(); fK.amount.select();
+  }
+  async function saveCost() {
+    var a = toNum(fK.amount.value); if (a == null) a = 0; if (isNaN(a) || a < 0) { $('costErr').textContent = ERR.BAD_COST; return; }
+    $('costSave').disabled = true;
+    try {
+      await rpc('staff_ledger_cost_save', { p_month: S.cost[0], p_line: S.cost[1], p_amount: a, p_estimate: fK.estimate.checked });
+      S.costs[S.cost.join('|')] = [a, fK.estimate.checked]; lastCosts(); $('dCost').close(); renderIS(); toast('Costo salvato.');
+    } catch (e) { $('costErr').textContent = errText(e); }
+    $('costSave').disabled = false;
+  }
+
   function renderAll() {
     compute();
     $('asof').textContent = 'Cruscotto · ' + S.staff + ' · oggi ' + dfmt(S.today);
     $('foot').textContent = nf(S.sales.length) + ' vendite nel registro. Shop vuol dire tutto quello che non è Dog Wash.';
-    $('importBtn').hidden = !S.owner;
+    $('importBtn').hidden = !S.owner; $('fileOwner').hidden = S.owner;
     document.querySelectorAll('#dashEmpty [data-act="import"]').forEach(function (b) { b.hidden = !S.owner; });
     $('dlCust').innerHTML = CUST.slice().sort(function (a, b) { return b.n - a.n; }).slice(0, 1500).map(function (c) { return '<option value="' + esc(c.name) + '">'; }).join('');
     show(S.view);
   }
   function show(v) {
-    S.view = v; ['dash', 'sales', 'cust'].forEach(function (x) { $('v-' + x).hidden = x !== v; });
+    S.view = v; ['dash', 'sales', 'cust', 'is'].forEach(function (x) { $('v-' + x).hidden = x !== v; });
     $('nav').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.dataset.v === v); });
-    if (v === 'dash') renderDash(); else if (v === 'sales') renderSales(); else renderCust();
+    if (v === 'dash') renderDash(); else if (v === 'sales') renderSales(); else if (v === 'is') renderIS(); else renderCust();
   }
 
   // ------------------------------------------------------------------ sale form
@@ -463,18 +546,39 @@
     if (rc) { var rn = Object.keys(rc).map(Number).sort(function (a, b) { return a - b; }), h2 = rn.find(function (n) { return /^name/i.test(String(rc[n].C || '').trim()); });
       if (h2) rn.forEach(function (n) { if (n <= h2) return; var x = rc[n]; if (!cellText(x.C)) return;
         customers.push({ first_name: cellText(x.C), last_name: cellText(x.D), dog_size: cellText(x.E), dog_name: cellText(x.F), email: cellText(x.G), phone: cellText(x.H).replace(/\.0+$/, ''), note: x.I ? 'Club: ' + cellText(x.I) : '' }); }); }
-    return { sales: sales, customers: customers, skipped: skipped, rev: rev, mar: mar };
+    var costs = null, tax = null, coeff = null, im = await sheet('IS Monthly');
+    if (im) { var inn = Object.keys(im).map(Number).sort(function (a, b) { return a - b; }), find = function (re) { return inn.find(function (n) { return re.test(String(im[n].B || '').trim()); }); }, rm = find(/^Month$/i), rb = find(/^Cost basis/i);
+      if (rm) { costs = []; var CL = [[/^\(-\) INPS/i, 'inps'], [/^\(-\) OPEX/i, 'opex'], [/^\(-\) Utilities/i, 'utilities'], [/^\(-\) Marketing/i, 'marketing'], [/^\(-\) Capex/i, 'capex'], [/^\(-\) Dog Wash Unit/i, 'unit'], [/^\(-\) Debt/i, 'debt']].map(function (x) { return [find(x[0]), x[1]]; });
+        Object.keys(im[rm]).forEach(function (col) { if (col === 'B') return; var v = im[rm][col], d = xlDate(v), k = d ? d.slice(0, 7) : /^pre/i.test(String(v)) ? 'pre' : null; if (!k) return;
+          var est = rb ? /^est/i.test(String(im[rb][col] || '')) : false;
+          CL.forEach(function (x) { var a = x[0] ? Number(im[x[0]][col]) : 0; if (a && Math.abs(a) > 0.004) costs.push([k, x[1], Math.round(-a * 100) / 100, est]); }); });
+        var rt = find(/^Tax rate/i), rk = find(/^Coefficiente/i); if (rt) tax = Number(im[rt].C); if (rk) coeff = Number(im[rk].C); } }
+    return { sales: sales, customers: customers, skipped: skipped, rev: rev, mar: mar, costs: costs, tax: tax, coeff: coeff };
+  }
+  // a copy of the register saved with "Scarica una copia"
+  function readCopy(text) {
+    var j = JSON.parse(text), rev = 0, mar = 0, sales = (j.sales || []).filter(function (x) { return x && x.date && TYPES.indexOf(x.kind) >= 0; });
+    sales.forEach(function (x) { rev += +x.revenue || 0; mar += +x.margin || 0; });
+    return { sales: sales, customers: j.customers || [], skipped: (j.sales || []).length - sales.length, rev: rev, mar: mar, costs: Array.isArray(j.costs) ? j.costs : null, tax: j.tax_rate, coeff: j.coeff };
+  }
+  function exportCopy() {
+    var sales = S.sales.map(function (r) { return { date: r[1], first_name: r[2], last_name: r[3], kind: r[4], product: r[5], qty: +r[6], revenue: +r[7], margin: +r[8], phone: r[9], bag: r[10] === true ? 'true' : r[10] === false ? 'false' : null, note: r[11] }; });
+    var customers = Object.keys(S.details).map(function (k) { var c = S.details[k]; return { first_name: c.first_name, last_name: c.last_name, phone: c.phone, email: c.email, dog_name: c.dog_name, dog_size: c.dog_size, note: c.note }; });
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ cleandog_register: 1, saved: S.today, sales: sales, customers: customers, costs: Object.keys(S.costs).map(function (k) { var x = k.split('|'); return [x[0], x[1], S.costs[k][0], S.costs[k][1]]; }), tax_rate: S.tax, coeff: S.coeff })], { type: 'application/json' }));
+    a.download = 'registro-clean-dog-' + S.today + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+    toast('Registro scaricato: ' + nf(sales.length) + ' vendite.');
   }
   function openImport() { S.imp = null; $('impFile').value = ''; $('impNote').hidden = true; $('impErr').textContent = ''; $('impProg').textContent = ''; $('impGo').disabled = true; $('impGo').textContent = 'Sostituisci il registro'; $('dImp').showModal(); }
   async function pickImport(file) {
     $('impErr').textContent = ''; $('impNote').hidden = true; $('impGo').disabled = true; S.imp = null;
     try {
-      var d = await readWorkbook(file); if (!d.sales.length) throw new Error('NO_SHEET'); S.imp = d;
+      var d = /\.json$/i.test(file.name) ? readCopy(await file.text()) : await readWorkbook(file); if (!d.sales.length) throw new Error('NO_SHEET'); S.imp = d;
       $('impNote').hidden = false;
       $('impNote').innerHTML = 'Nel file ho letto <b>' + nf(d.sales.length) + ' vendite</b> (incasso ' + eur(d.rev) + ', margine ' + eur(d.mar) + ') e <b>' + d.customers.length + ' schede cliente</b>' + (d.skipped ? ', ' + d.skipped + ' righe saltate perché senza data o tipo' : '') + '.' +
+        (d.costs ? ' Per il conto economico ho letto <b>' + d.costs.length + ' costi mensili</b>, che sostituiscono quelli di adesso.' : ' Nel file non c\'è il foglio IS Monthly: i costi del conto economico restano come sono.') +
         (S.sales.length ? '<br><b>Attenzione:</b> le ' + nf(S.sales.length) + ' vendite che ci sono ora nel registro vengono cancellate e sostituite con quelle del file.' : '');
       $('impGo').disabled = false;
-    } catch (e) { $('impErr').textContent = e && e.message === 'NO_UNZIP' ? 'Questo browser non riesce ad aprire i file .xlsx: prova con Chrome o Safari aggiornati.' : 'Non riesco a leggere il file: controlla che sia il file Excel con il foglio Consuntivo.'; }
+    } catch (e) { $('impErr').textContent = e && e.message === 'NO_UNZIP' ? 'Questo browser non riesce ad aprire i file .xlsx: prova con Chrome o Safari aggiornati.' : 'Non riesco a leggere il file: controlla che sia il file Excel con il foglio Consuntivo, oppure una copia scaricata da qui.'; }
   }
   async function runImport() {
     var d = S.imp; if (!d) return; $('impGo').disabled = true; $('impErr').textContent = '';
@@ -484,13 +588,14 @@
         var r = await rpc('staff_ledger_import', { p_rows: d.sales.slice(i, i + 800), p_customers: i === 0 ? d.customers : null, p_replace: i === 0 });
         done += r.sales; bad += r.skipped; $('impProg').textContent = nf(done) + ' di ' + nf(d.sales.length) + ' vendite caricate…';
       }
+      if (d.costs) { $('impProg').textContent = 'Carico i costi del conto economico…'; await rpc('staff_ledger_costs_import', { p_costs: d.costs, p_tax: d.tax == null || isNaN(d.tax) ? null : d.tax, p_coeff: d.coeff == null || isNaN(d.coeff) ? null : d.coeff }); }
       $('dImp').close(); await reload(); toast('Registro caricato: ' + nf(done) + ' vendite' + (bad ? ', ' + bad + ' saltate' : '') + '.');
     } catch (e) { $('impErr').textContent = errText(e) + ' Il caricamento si è fermato a metà: riprova da capo.'; $('impGo').disabled = false; }
   }
 
   // ------------------------------------------------------------------ events
   async function reload() {
-    var r = await rpc('staff_ledger');
+    var both = await Promise.all([rpc('staff_ledger'), rpc('staff_ledger_costs')]), r = both[0]; setCosts(both[1] || {});
     S.sales = r.sales || []; S.today = r.today; S.owner = !!r.owner; S.staff = r.staff || ''; S.details = {};
     (r.customers || []).forEach(function (c) { S.details[c.key] = c; });
     renderAll();
@@ -501,6 +606,7 @@
   segOn('segM', function (v) { S.m = +v; S.pm = S.m; pick('segPM', S.pm); renderDash(); });
   segOn('segP', function (v) { S.p = v; renderDash(); });
   segOn('segT', function (v) { S.t = v; prods(); });
+  segOn('segBY', function (v) { S.by = v === 'all' ? 'all' : +v; renderIS(); });
   segOn('segL', function (v) { S.l = +v; pace(); });
   segOn('segPM', function (v) { S.pm = +v; pace(); });
   segOn('segV', function (v) { S.pv = v; pace(); });
@@ -517,9 +623,11 @@
   $('cs').onchange = function () { S.cs = this.value; renderCust(); };
   $('cMore').onclick = function () { S.cN += 100; renderCust(); };
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-sale],[data-cust],[data-close],[data-act]'); if (!t) return;
+    var t = e.target.closest('[data-sale],[data-cust],[data-close],[data-act],[data-cost]'); if (!t) return;
     if (t.dataset.close != null) t.closest('dialog').close();
     else if (t.dataset.act === 'import') openImport();
+    else if (t.dataset.act === 'export') exportCopy();
+    else if (t.dataset.cost) openCost(t.dataset.cost);
     else if (t.dataset.sale) { var id = +t.dataset.sale; openSale(S.sales.find(function (r) { return r[0] === id; })); }
     else if (t.dataset.cust) openCust(t.dataset.cust);
   });
@@ -535,6 +643,8 @@
   $('custSale').onclick = function () { var n = fullName(fC.first_name.value, fC.last_name.value); $('dCust').close(); openSale(null, { customer: n }); };
   $('impFile').onchange = function () { if (this.files && this.files[0]) pickImport(this.files[0]); };
   $('impGo').onclick = runImport;
+  $('fCost').onsubmit = function (e) { e.preventDefault(); saveCost(); };
+  document.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.cost) openCost(e.target.dataset.cost); });
 
   // ------------------------------------------------------------------ start
   if (!token && !MOCK) gate();
